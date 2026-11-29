@@ -1328,22 +1328,16 @@ local function invalidate_render_totals(state)
   state.flat_cache_width = nil
   state.flat_cache_version = nil
   state.flat_cache_lines = nil
-  state.flat_prefix_len = nil
-  state.flat_last_only_dirty = false
+  state.flat_entry_ends = nil
+  state.flat_dirty_from = nil
 end
 
--- Streaming fast path: when only the LAST entry changed, patch the flat
--- cache by truncating that entry's suffix; any structural mutation must
--- go through invalidate_render_totals.
+-- Keep the flattened prefix when entries are edited or appended. Removing,
+-- reordering or restyling the transcript still invalidates the whole cache.
 function chat.invalidate_entry_render(state, index)
-  if
-    index ~= nil
-    and index == #state.entries
-    and state.flat_cache_lines ~= nil
-    and state.flat_prefix_len ~= nil
-  then
+  if index ~= nil and state.flat_cache_lines ~= nil and state.flat_entry_ends ~= nil then
     state.entries_version = (state.entries_version or 0) + 1
-    state.flat_last_only_dirty = true
+    state.flat_dirty_from = math.min(state.flat_dirty_from or index, index)
   else
     invalidate_render_totals(state)
   end
@@ -1380,7 +1374,7 @@ local function add_entry(state, kind, text, title, is_error, tool_call_id)
     state.tool_entry_index = state.tool_entry_index or {}
     state.tool_entry_index[kind .. "\0" .. tool_call_id] = #state.entries
   end
-  invalidate_render_totals(state)
+  chat.invalidate_entry_render(state, #state.entries)
   state.dirty = true
   return #state.entries
 end
@@ -1985,45 +1979,13 @@ local function flattened_render_lines(state)
     return state.flat_cache_lines
   end
 
-  local last_index = #state.entries
-  if
-    state.flat_last_only_dirty
-    and state.flat_cache_lines ~= nil
-    and state.flat_cache_width == state.width
-    and state.flat_prefix_len ~= nil
-    and last_index > 0
-  then
-    -- Only the last entry changed since the cache was built: truncate its
-    -- suffix (separator included) and re-append its rendered lines.
-    local lines = state.flat_cache_lines
-    local total = state.flat_prefix_len
-    for i = #lines, total + 1, -1 do
-      lines[i] = nil
-    end
-    local entry = state.entries[last_index]
-    if total > 0 and not chat.entry_panel_join(state.entries[last_index - 1], entry) then
-      total = total + 1
-      lines[total] = { kind = "blank", text = "" }
-    end
-    local entry_lines = entry_render_lines(state, entry)
-    for j = 1, #entry_lines do
-      total = total + 1
-      lines[total] = entry_lines[j]
-    end
-    state.flat_cache_version = state.entries_version
-    state.total_cache_width = state.width
-    state.total_cache_version = state.entries_version
-    state.total_cache_lines = total
-    state.flat_last_only_dirty = false
-    return lines
+  local lines, ends, first = {}, {}, 1
+  if state.flat_dirty_from and state.flat_cache_width == state.width then
+    lines, ends, first = state.flat_cache_lines, state.flat_entry_ends, state.flat_dirty_from
   end
-
-  local lines = {}
-  local total = 0
-  for i, entry in ipairs(state.entries) do
-    if i == last_index then
-      state.flat_prefix_len = total
-    end
+  local total = ends[first - 1] or 0
+  for i = first, #state.entries do
+    local entry = state.entries[i]
     if total > 0 and not chat.entry_panel_join(state.entries[i - 1], entry) then
       total = total + 1
       lines[total] = { kind = "blank", text = "" }
@@ -2033,17 +1995,19 @@ local function flattened_render_lines(state)
       total = total + 1
       lines[total] = entry_lines[j]
     end
+    ends[i] = total
   end
-  if last_index == 0 then
-    state.flat_prefix_len = 0
+  for i = #lines, total + 1, -1 do
+    lines[i] = nil
   end
+  state.flat_entry_ends = ends
   state.flat_cache_width = state.width
   state.flat_cache_version = state.entries_version
   state.flat_cache_lines = lines
   state.total_cache_width = state.width
   state.total_cache_version = state.entries_version
   state.total_cache_lines = total
-  state.flat_last_only_dirty = false
+  state.flat_dirty_from = nil
   return lines
 end
 
@@ -6526,6 +6490,31 @@ end
 
 function M._debug_after_turn_payload(reply, assistant_streamed)
   return after_turn_payload(reply, assistant_streamed)
+end
+
+function M._debug_flattened_transcript_append()
+  local state = { width = 80, entries = {} }
+  add_entry(state, "info", "original")
+  add_entry(state, "info", "previous tail")
+  local before = flattened_render_lines(state)
+  local first = before[1]
+  set_entry_text(state, 2, "edited tail")
+  add_entry(state, "info", "first append")
+  add_entry(state, "info", "second append")
+  local after = flattened_render_lines(state)
+  local reused = before == after and first == after[1]
+  local snapshot = {}
+  for i, line in ipairs(after) do
+    snapshot[i] = line.text
+  end
+  invalidate_render_totals(state)
+  local rebuilt = flattened_render_lines(state)
+  for i, line in ipairs(rebuilt) do
+    if snapshot[i] ~= line.text then
+      return false
+    end
+  end
+  return reused and #snapshot == #rebuilt and #rebuilt == 7
 end
 
 function M._debug_nonstreamed_assistant_reply(reply, assistant_streamed)
