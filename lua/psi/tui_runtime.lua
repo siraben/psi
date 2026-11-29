@@ -219,7 +219,11 @@ end
 
 local function trim_trailing_newlines(text)
   text = text or EMPTY
-  return (text:gsub(NEWLINE .. "+$", EMPTY))
+  local finish = #text
+  while finish > 0 and text:byte(finish) == TUI_CONST.byte_lf do
+    finish = finish - 1
+  end
+  return finish == #text and text or text:sub(1, finish)
 end
 
 local function now_ms()
@@ -1411,6 +1415,7 @@ local function set_entry_text(state, index, text)
   local entry = state.entries[index]
   entry.text = text or ""
   entry.text_parts = nil
+  entry.stream_cache = nil
   entry.component = nil
   entry.render_cache_width = nil
   entry.render_cache_lines = nil
@@ -1444,6 +1449,10 @@ local function append_entry_text(state, index, text)
     entry.text_parts = current ~= "" and { current } or {}
   end
   entry.text_parts[#entry.text_parts + 1] = text
+  local cache = entry.stream_cache
+  if cache and cache.raw_tail ~= nil then
+    cache.pending[#cache.pending + 1] = text
+  end
   entry.text = nil
   entry.render_cache_width = nil
   entry.render_cache_lines = nil
@@ -1767,55 +1776,87 @@ end
 -- Incremental markdown render for the streaming assistant entry: the
 -- stable prefix is rendered once and cached; each delta re-renders only
 -- the tail. finish_streaming_assistant forces one full corrective render.
-function chat.streaming_assistant_lines(state, entry, trimmed, first_prefix, rest_prefix)
+function chat.streaming_assistant_lines(state, entry, first_prefix, rest_prefix)
   local cache = entry.stream_cache
   if
-    cache == nil
-    or cache.width ~= state.width
-    or cache.prefix_first ~= first_prefix
-    or cache.prefix_rest ~= rest_prefix
-    or trimmed:sub(1, #cache.prefix_text) ~= cache.prefix_text
+    cache
+    and (
+      cache.width ~= state.width
+      or cache.prefix_first ~= first_prefix
+      or cache.prefix_rest ~= rest_prefix
+    )
   then
+    cache = nil
+  end
+  local raw_tail = cache and cache.raw_tail
+  if raw_tail and #cache.pending > 0 then
+    raw_tail = raw_tail .. table.concat(cache.pending)
+    cache.pending = {}
+  end
+  if not cache then
+    raw_tail = entry_text(entry)
+  end
+  local tail_text
+  if raw_tail and not raw_tail:find("[\0-\9\11-\31\127]") then
+    tail_text = trim_trailing_newlines(raw_tail)
+  else
+    -- Processing a control sequence may depend on bytes in a later delta.
+    -- Use the whole raw stream when sanitation could change byte offsets.
+    local trimmed = sanitize_terminal_text(trim_trailing_newlines(entry_text(entry)), true)
+    if
+      cache and (cache.raw_tail ~= nil or trimmed:sub(1, #cache.prefix_text) ~= cache.prefix_text)
+    then
+      cache = nil
+    end
+    tail_text = cache and trimmed:sub(#cache.prefix_text + 1) or trimmed
+    raw_tail = nil
+  end
+  if cache == nil then
     cache = {
       width = state.width,
       prefix_first = first_prefix,
       prefix_rest = rest_prefix,
       prefix_text = "",
-      prefix_lines = {},
+      lines = {},
+      stable_count = 0,
+      pending = {},
     }
     entry.stream_cache = cache
   end
 
-  local tail_text = trimmed:sub(#cache.prefix_text + 1)
+  local lines = cache.lines
+  local old_count = #lines
+  local stable_count = cache.stable_count
   local boundary = chat.stream_safe_boundary(tail_text)
   if boundary ~= nil and boundary > 1 then
     local chunk = tail_text:sub(1, boundary - 1)
     local chunk_component = tui_markdown.new()
     chunk_component:set_text(chunk)
-    chunk_component:set_prefixes(
-      #cache.prefix_lines > 0 and rest_prefix or first_prefix,
-      rest_prefix
-    )
+    chunk_component:set_prefixes(stable_count > 0 and rest_prefix or first_prefix, rest_prefix)
     for _, line in ipairs(chunk_component:render(state.width)) do
-      cache.prefix_lines[#cache.prefix_lines + 1] = chat.ansi_entry_line(line, entry)
+      stable_count = stable_count + 1
+      lines[stable_count] = chat.ansi_entry_line(line, entry)
     end
-    cache.prefix_text = cache.prefix_text .. chunk
+    cache.stable_count = stable_count
+    if raw_tail then
+      raw_tail = raw_tail:sub(boundary)
+    else
+      cache.prefix_text = cache.prefix_text .. chunk
+    end
     tail_text = tail_text:sub(boundary)
   end
+  cache.raw_tail = raw_tail
 
   entry.markdown_component = entry.markdown_component or tui_markdown.new()
   local md = entry.markdown_component
   md:set_text(tail_text)
-  md:set_prefixes(#cache.prefix_lines > 0 and rest_prefix or first_prefix, rest_prefix)
+  md:set_prefixes(stable_count > 0 and rest_prefix or first_prefix, rest_prefix)
   local tail_rendered = md:render(state.width)
-
-  local lines = {}
-  local prefix_lines = cache.prefix_lines
-  for i = 1, #prefix_lines do
-    lines[i] = prefix_lines[i]
+  for i, line in ipairs(tail_rendered) do
+    lines[stable_count + i] = chat.ansi_entry_line(line, entry)
   end
-  for _, line in ipairs(tail_rendered) do
-    lines[#lines + 1] = chat.ansi_entry_line(line, entry)
+  for i = old_count, stable_count + #tail_rendered + 1, -1 do
+    lines[i] = nil
   end
   entry.render_cache_width = state.width
   entry.render_cache_lines = lines
@@ -1874,13 +1915,13 @@ local function entry_render_lines(state, entry)
 
   if entry.kind == "assistant" then
     local first_prefix, rest_prefix = entry_prefixes(entry)
-    local trimmed = sanitize_terminal_text(trim_trailing_newlines(entry_text(entry)), true)
     if
       state.streaming_assistant_index ~= nil
       and state.entries[state.streaming_assistant_index] == entry
     then
-      return chat.streaming_assistant_lines(state, entry, trimmed, first_prefix, rest_prefix)
+      return chat.streaming_assistant_lines(state, entry, first_prefix, rest_prefix)
     end
+    local trimmed = sanitize_terminal_text(trim_trailing_newlines(entry_text(entry)), true)
     entry.stream_cache = nil
     entry.markdown_component = entry.markdown_component or tui_markdown.new()
     entry.markdown_component:set_text(trimmed)
@@ -6550,7 +6591,7 @@ function M._debug_nonstreamed_assistant_reply(reply, assistant_streamed)
   }, "|")
 end
 
-function M._debug_streaming_assistant_rendered(deltas)
+function M._debug_streaming_assistant_rendered(deltas, render_each)
   local state = {
     width = 80,
     entries = {},
@@ -6568,6 +6609,9 @@ function M._debug_streaming_assistant_rendered(deltas)
   }
   for _, delta in ipairs(type(deltas) == "table" and deltas or { deltas }) do
     observer_text_delta(state, delta)
+    if render_each then
+      flattened_render_lines(state)
+    end
   end
   local out = {}
   for _, line in ipairs(flattened_render_lines(state)) do
