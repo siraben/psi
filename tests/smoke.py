@@ -4,7 +4,7 @@
 Single-eval Lua tests live in ``tests/lua/`` as declarative ``.lua`` files
 loaded by ``tests/test_lua_cases.py``; see ``tests/README.md``. This
 module keeps the cases that need PTY drive, multiple ``psi`` invocations
-in one test, ``--print`` / ``--repl`` / ``--help`` surface checks, or the
+in one test, ``--bootstrap-print`` / ``--repl`` / ``--help`` surface checks, or the
 live-agent tests gated on ``ANTHROPIC_API_KEY``.
 
 Usage:
@@ -133,10 +133,10 @@ class Psi:
         return self.run("--eval", expr).stdout.strip()
 
     def print_(self, text: str, **kw) -> str:
-        return self.run("--print", text, **kw).stdout
+        return self.run("--bootstrap-print", text, **kw).stdout
 
     def system_prompt(self, cwd: Path | None = None) -> str:
-        return self.run("--system-prompt", cwd=cwd).stdout
+        return self.run("--show-system-prompt", cwd=cwd).stdout
 
     def agent(self, prompt: str, model: str, max_tokens: int = 200,
               session: Path | None = None, **kw) -> subprocess.CompletedProcess:
@@ -947,6 +947,22 @@ def t_anthropic_system_prompt_surrogate(psi: Psi):
 
 
 
+@test("cli/print_and_system_prompt")
+def t_print_and_system_prompt(psi: Psi):
+    boot = psi.tmp / "print-probe.lua"
+    boot.write_text('psi.modes = require("psi.modes")\n'
+                    'psi.modes.run_agent = function(opts) print(opts.payload); return true end\n')
+    for flag in ("--print", "-p"):
+        out = psi.run(flag, "message", "--boot", str(boot), input_text="piped:")
+        assert_equals(out.stdout.strip(), "piped:message", "agent input")
+    prompt = psi.tmp / "prompt.txt"
+    prompt.write_text("\ufeffUse short sentences.", encoding="utf-8")
+    for value in ("Use short sentences.", str(prompt)):
+        text = psi.run("--system-prompt", value, "--show-system-prompt").stdout
+        assert_contains(text, "Use short sentences.", "base system prompt")
+        assert "\ufeff" not in text and "You are an expert coding assistant" not in text
+
+
 @test("session/list_sessions_for_cwd")
 def t_session_list_sessions_for_cwd(psi: Psi):
     project = psi.tmp / "project-list"
@@ -955,9 +971,9 @@ def t_session_list_sessions_for_cwd(psi: Psi):
     other.mkdir()
     state = psi.tmp / "state-list"
     env = {"XDG_STATE_HOME": str(state)}
-    psi.run("--print", "one", cwd=project, env_extra=env)
-    psi.run("--resume", "--print", "followup", cwd=project, env_extra=env)
-    psi.run("--print", "two", cwd=other, env_extra=env)
+    psi.run("--bootstrap-print", "one", cwd=project, env_extra=env)
+    psi.run("--resume", "--bootstrap-print", "followup", cwd=project, env_extra=env)
+    psi.run("--bootstrap-print", "two", cwd=other, env_extra=env)
     out = psi.run(
         "--eval",
         'local s = require("psi.session_manager")\n'
@@ -983,7 +999,7 @@ def t_session_find_by_id(psi: Psi):
     project.mkdir()
     state = psi.tmp / "state-find-by-id"
     env = {"XDG_STATE_HOME": str(state)}
-    psi.run("--print", "first", cwd=project, env_extra=env)
+    psi.run("--bootstrap-print", "first", cwd=project, env_extra=env)
     sid = psi.run(
         "--eval",
         'local s = require("psi.session_manager")\n'
@@ -993,12 +1009,12 @@ def t_session_find_by_id(psi: Psi):
         env_extra=env,
     ).stdout.strip()
     assert_true(len(sid) > 0, "session has an id")
-    out = psi.run("--session", sid[:8], "--print", "second",
+    out = psi.run("--session", sid[:8], "--bootstrap-print", "second",
                   cwd=project, env_extra=env).stdout
     # `--session <prefix>` resolves to the same session the TUI just
-    # printed: --print loads it (3 messages: user "first", synthetic
+    # printed: --bootstrap-print loads it (3 messages: user "first", synthetic
     # assistant reply, new user "second" + assistant) — if the prefix
-    # had failed to resolve, --print would have created a fresh session.
+    # had failed to resolve, --bootstrap-print would have created a fresh session.
     assert_contains(out, "session-messages: 3", "prefix-resume reloaded prior turns")
 
 
@@ -1222,7 +1238,7 @@ def t_session_list_sessions_includes_preview(psi: Psi):
     project.mkdir()
     state = psi.tmp / "state-preview"
     env = {"XDG_STATE_HOME": str(state)}
-    psi.run("--print", "preview user prompt", cwd=project, env_extra=env)
+    psi.run("--bootstrap-print", "preview user prompt", cwd=project, env_extra=env)
     out = psi.run(
         "--eval",
         'local s = require("psi.session_manager")\n'
@@ -1325,8 +1341,8 @@ def t_session_cwd_scoped_dirs_do_not_collide(psi: Psi):
     nested.mkdir(parents=True)
     state = psi.tmp / "state-collision"
     env = {"XDG_STATE_HOME": str(state)}
-    psi.run("--print", "from hyphen", cwd=hyphen, env_extra=env)
-    psi.run("--print", "from nested", cwd=nested, env_extra=env)
+    psi.run("--bootstrap-print", "from hyphen", cwd=hyphen, env_extra=env)
+    psi.run("--bootstrap-print", "from nested", cwd=nested, env_extra=env)
     out = psi.run(
         "--eval",
         'local s = require("psi.session_manager")\n'
@@ -1370,7 +1386,7 @@ def t_no_context_files_short_alias(psi: Psi):
     ctx = psi.tmp / "no-context-short"
     ctx.mkdir(exist_ok=True)
     (ctx / "AGENTS.md").write_text("Project rule: hidden by -nc.\n")
-    out = psi.run("-nc", "--system-prompt", cwd=ctx).stdout
+    out = psi.run("-nc", "--show-system-prompt", cwd=ctx).stdout
     assert_not_contains(out, "hidden by -nc", "-nc should disable context files")
 
 @test("prompt/no_prompt_templates_keeps_explicit")
@@ -1409,7 +1425,7 @@ def t_print_text(psi: Psi):
 @test("mode/print_without_state_home")
 def t_print_without_state_home(psi: Psi):
     res = psi.run(
-        "--print",
+        "--bootstrap-print",
         "no state",
         env_extra={"XDG_STATE_HOME": "", "HOME": ""},
     )
@@ -1618,8 +1634,8 @@ def t_tui_resume_picker_previews_session(psi: Psi):
     project.mkdir()
     state = psi.tmp / "state-resume-picker-preview"
     env = {"XDG_STATE_HOME": str(state)}
-    psi.run("--print", "older preview prompt", cwd=project, env_extra=env)
-    psi.run("--print", "newer preview prompt", cwd=project, env_extra=env)
+    psi.run("--bootstrap-print", "older preview prompt", cwd=project, env_extra=env)
+    psi.run("--bootstrap-print", "newer preview prompt", cwd=project, env_extra=env)
     raw = run_pty(
         [psi.binary, "--tui", "--resume"],
         [(b"", 0.8), (b"\x1b", 0.3)],
@@ -1637,7 +1653,7 @@ def t_tui_slash_resume_opens_picker(psi: Psi):
     project.mkdir()
     state = psi.tmp / "state-slash-resume-picker"
     env = {"XDG_STATE_HOME": str(state)}
-    psi.run("--print", "slash resume preview prompt", cwd=project, env_extra=env)
+    psi.run("--bootstrap-print", "slash resume preview prompt", cwd=project, env_extra=env)
     raw = run_pty(
         [psi.binary, "--tui"],
         [(b"", 0.5), (b"/resume\r", 0.8), (b"\x1b", 0.2), (b"/quit\r", 0.7)],
@@ -2083,8 +2099,8 @@ def t_tui_short_viewport(psi: Psi):
 @test("session/round_trip")
 def t_session_round_trip(psi: Psi):
     sess = psi.tmp / "session.jsonl"
-    psi.run("--session", str(sess), "--print", "one")
-    out = psi.run("--session", str(sess), "--print", "two").stdout
+    psi.run("--session", str(sess), "--bootstrap-print", "one")
+    out = psi.run("--session", str(sess), "--bootstrap-print", "two").stdout
     assert_contains(out, "session-messages: 3", "session count after 2 prints")
     text = sess.read_text()
     assert_contains(text, '"type":"session"', "session header")
