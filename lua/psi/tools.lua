@@ -5,20 +5,7 @@ local registry = require("psi.tool_registry")
 
 local M = {}
 
-local BUILTINS = {
-  "psi.tools.read",
-  "psi.tools.bash",
-  "psi.tools.edit",
-  "psi.tools.write",
-  "psi.tools.grep",
-  "psi.tools.find",
-  "psi.tools.ls",
-  "psi.tools.lua",
-}
-
-for _, mod in ipairs(BUILTINS) do
-  require(mod)()
-end
+registry.reset_builtins()
 
 M.dispatch = registry.dispatch
 M.dispatch_alist = registry.dispatch_alist

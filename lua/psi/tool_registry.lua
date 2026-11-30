@@ -38,6 +38,15 @@ function M.all()
   return registry
 end
 
+-- Re-run the factories so even in-place edits to tool records disappear.
+-- The active allowlist is session state and survives a registry rebuild.
+function M.reset_builtins()
+  registry = {}
+  for _, name in ipairs({ "read", "bash", "edit", "write", "grep", "find", "ls", "lua" }) do
+    require("psi.tools." .. name)()
+  end
+end
+
 function M.find(name)
   for _, t in ipairs(registry) do
     if t.name == name then

@@ -37,7 +37,9 @@ extension discovery entirely.
 `/reload` reloads keybindings, settings, prompt templates, bundled TUI
 extension state, TUI key/status/footer-line/clipboard hooks, and user extensions. It then
 runs TUI startup hooks so settings-gated extensions can match the fresh
-configuration. Extension registration should be idempotent across a fresh load;
+configuration. Commands and tools from removed extensions disappear, and core
+registrations shadowed by those extensions are restored. The active tool
+allowlist is preserved. Extension registration should be idempotent across a fresh load;
 TUI hooks do not need to unregister themselves first.
 
 ## Extension skeleton
