@@ -76,6 +76,7 @@ useful before the binary is installed. Regenerate this table from
 | `--no-trust` | — | never load this directory's .psi resources |
 | `--print` | `TEXT` | run the bootstrap print-mode handler |
 | `--prompt-template` | `FILE` | load an extra prompt template file or directory |
+| `--provider` | `NAME` | select the model provider |
 | `--repl` | — | run the interactive line editor shell |
 | `-r`, `--resume` | — | pick a session to resume (TUI picker) |
 | `--session` | `FILE` | load and save a JSONL session file |

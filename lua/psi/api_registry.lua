@@ -570,9 +570,8 @@ function M.resolve_route(model)
     return spec, id
   end
 
-  local env_provider = os.getenv("PSI_PROVIDER")
-  if env_provider and providers[env_provider] then
-    return providers[env_provider], model
+  if M.cli_provider and providers[M.cli_provider] then
+    return providers[M.cli_provider], model
   end
 
   local ok, settings = pcall(require, "psi.settings_manager")

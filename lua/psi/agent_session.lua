@@ -21,7 +21,7 @@ local M = {}
 -- ---------- Provider routing ----------
 --
 -- Provider/model selection is centralized in api_registry.resolve_descriptor:
--- explicit model prefix, PSI_PROVIDER, configured defaults, then authenticated
+-- explicit model prefix, --provider, configured defaults, then authenticated
 -- fallback. Keep the precedence and no-credentials fallback in that registry;
 -- the orchestrator works with whichever provider the descriptor resolves.
 local function pick_provider(model)

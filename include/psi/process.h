@@ -48,6 +48,8 @@ struct psi_process_handle;
 int psi_process_begin(const char *command, const struct psi_abort_signal *abort_signal,
     struct psi_process_handle **out);
 
+int psi_process_begin_argv_env(char *const argv[], char *const env[], int count,
+    const struct psi_abort_signal *abort_signal, struct psi_process_handle **out);
 int psi_process_begin_argv(char *const argv[], const struct psi_abort_signal *abort_signal,
     struct psi_process_handle **out);
 

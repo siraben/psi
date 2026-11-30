@@ -3551,7 +3551,16 @@ static int lfn_process_begin_argv(lua_State *L) {
     }
 
     h = NULL;
-    status = psi_process_begin_argv(argv, host ? host->abort_signal : NULL, &h);
+    if (lua_type(L, 2) == LUA_TTABLE) {
+        int count = 0;
+        char **env = psi_vm_argv_from_table(L, 2, &count);
+        status = env ?
+            psi_process_begin_argv_env(argv, env, count, host ? host->abort_signal : NULL, &h) :
+            PSI_STATUS_ERROR;
+        psi_vm_argv_free(env);
+    } else {
+        status = psi_process_begin_argv(argv, host ? host->abort_signal : NULL, &h);
+    }
     psi_vm_argv_free(argv);
     if (status != PSI_STATUS_OK || h == NULL) {
         lua_pushnil(L);
@@ -5786,6 +5795,10 @@ int psi_vm_run_lua_mode(
     }
     lua_pushboolean(vm->L, options->load_extensions ? 1 : 0);
     lua_setfield(vm->L, -2, "load_extensions");
+    if (options->provider != NULL) {
+        lua_pushstring(vm->L, options->provider);
+        lua_setfield(vm->L, -2, "provider");
+    }
     if (options->model != NULL) {
         lua_pushstring(vm->L, options->model);
         lua_setfield(vm->L, -2, "model");

@@ -947,6 +947,26 @@ def t_anthropic_system_prompt_surrogate(psi: Psi):
 
 
 
+@test("provider/cli_and_child_environment")
+def t_provider_cli_and_child_environment(psi: Psi):
+    env = {"PSI_PROVIDER": "anthropic", "PI_PROVIDER": "parent", "PI_MODEL": "parent-model"}
+    script = '''
+local agent = require("psi.agent_session")
+local function shell()
+  local result = psi.sched.run(function()
+    return require("psi.tool_shell").run_streaming('printf "%s/%s" "$PI_PROVIDER" "$PI_MODEL"')
+  end)
+  return result.output
+end
+local first = shell()
+agent.set_model("moonshot/k3")
+return first .. "|" .. shell() .. "|" .. os.getenv("PI_PROVIDER")
+'''
+    out = psi.run("--provider", "ollama", "--model", "local", "--eval", script, env_extra=env)
+    assert_equals(out.stdout.strip(), "ollama/local|moonshot/k3|parent", "per-command model context")
+    assert psi.run("--provider", "missing-provider", "--eval", "return 1", check=False).returncode != 0
+
+
 @test("session/list_sessions_for_cwd")
 def t_session_list_sessions_for_cwd(psi: Psi):
     project = psi.tmp / "project-list"

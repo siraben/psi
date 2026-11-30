@@ -164,7 +164,7 @@ See [docs/portability.md](docs/portability.md).
 ## Providers
 
 psi supports multiple model providers. Choose a provider and model with
-`--model <provider>/<name>`, set `PSI_PROVIDER`, or save `defaults.provider`
+`--model <provider>/<name>`, pass `--provider <name>`, or save `defaults.provider`
 and `defaults.model` in settings. Without an explicit choice, psi selects from
 available credentials. See [provider selection](docs/providers.md#selection)
 for the precedence and fallback rules. Built-in providers include:
