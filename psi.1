@@ -60,6 +60,9 @@ run the bootstrap print\-mode handler
 \fB\-\-prompt-template\fR \fIFILE\fR
 load an extra prompt template file or directory
 .TP
+\fB\-\-provider\fR \fINAME\fR
+select the model provider
+.TP
 \fB\-\-repl\fR
 run the interactive line editor shell
 .TP
@@ -209,8 +212,8 @@ default model balanced, override via PSI_RADIUS_MODEL
 default model grok-4.7, override via PSI_XAI_MODEL
 .SH ENVIRONMENT
 .TP
-\fBPSI_PROVIDER\fR
-Override default provider: anthropic, github-copilot, meta, moonshot, ollama, openai-codex, openrouter, radius, xai.
+\fBPI_PROVIDER, PI_MODEL\fR
+Selected provider and model ID exported to shell commands. Not routing inputs.
 .TP
 \fBPSI_EXTENSIONS_DIR\fR
 Colon-separated list of extension directories scanned at boot.
