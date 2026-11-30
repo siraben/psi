@@ -58,12 +58,12 @@ run --eval 'return psi.json_decode("{\"a\":1}").a'
 run --eval 'return require("psi.tools").all()[1].name'
 run --eval 'local r = require("psi.tools").dispatch("read", {path="README.md"}); return tostring(r.ok)'
 run --eval 'local r = require("psi.tools").dispatch("bash", {command="printf hi"}); return r.extras.output'
-run --system-prompt
-run --print 'hello'
+run --show-system-prompt
+run --bootstrap-print 'hello'
 
 # Session round-trip: write then re-load the same JSONL.
 SESSION="$TMP_DIR/session.jsonl"
-run --session "$SESSION" --print 'one'
-run --session "$SESSION" --print 'two'
+run --session "$SESSION" --bootstrap-print 'one'
+run --session "$SESSION" --bootstrap-print 'two'
 
 echo "valgrind: no memory errors"

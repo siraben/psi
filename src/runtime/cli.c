@@ -13,7 +13,7 @@
 #endif
 
 enum {
-    PSI_CLI_ARGTABLE_MAX = 26
+    PSI_CLI_ARGTABLE_MAX = 30
 };
 
 struct psi_cli_argtable {
@@ -21,7 +21,10 @@ struct psi_cli_argtable {
     struct arg_lit *version;
     struct arg_lit *tui;
     struct arg_lit *repl;
-    struct arg_str *print;
+    struct arg_lit *print;
+    struct arg_str *message;
+    struct arg_str *bootstrap_print;
+    struct arg_str *custom_prompt;
     struct arg_str *eval;
     struct arg_str *boot;
     struct arg_lit *system_prompt;
@@ -70,11 +73,15 @@ static int psi_cli_build_argtable(struct psi_cli_argtable *args) {
     args->version = arg_lit0(NULL, "version", "show version");
     args->tui = arg_lit0(NULL, "tui", "run the inline interactive TUI");
     args->repl = arg_lit0(NULL, "repl", "run the interactive line editor shell");
-    args->print = arg_str0(NULL, "print", "TEXT", "run the bootstrap print-mode handler");
+    args->print = arg_lit0("p", "print", "run one agent turn with piped input or a message");
+    args->message = arg_str0(NULL, NULL, "MESSAGE", "message for print mode");
+    args->bootstrap_print =
+        arg_str0(NULL, "bootstrap-print", "TEXT", "run the bootstrap diagnostic");
+    args->custom_prompt =
+        arg_str0(NULL, "system-prompt", "TEXT|FILE", "override the base system prompt");
     args->eval = arg_str0(NULL, "eval", "EXPR", "evaluate a Lua expression and print the result");
     args->boot = arg_str0(NULL, "boot", "FILE", "override the Lua bootstrap file");
-    args->system_prompt =
-        arg_lit0(NULL, "system-prompt", "print the default coding-agent system prompt");
+    args->system_prompt = arg_lit0(NULL, "show-system-prompt", "print the effective system prompt");
     args->agent = arg_str0(NULL, "agent", "TEXT", "run a single coding-agent turn");
     args->model = arg_str0(NULL, "model", "MODEL", "model to use with --agent");
     args->thinking = arg_str0(
@@ -105,6 +112,9 @@ static int psi_cli_build_argtable(struct psi_cli_argtable *args) {
     status |= psi_cli_argtable_add(args, args->tui);
     status |= psi_cli_argtable_add(args, args->repl);
     status |= psi_cli_argtable_add(args, args->print);
+    status |= psi_cli_argtable_add(args, args->message);
+    status |= psi_cli_argtable_add(args, args->bootstrap_print);
+    status |= psi_cli_argtable_add(args, args->custom_prompt);
     status |= psi_cli_argtable_add(args, args->eval);
     status |= psi_cli_argtable_add(args, args->boot);
     status |= psi_cli_argtable_add(args, args->system_prompt);
@@ -171,6 +181,7 @@ static int psi_cli_count_modes(const struct psi_cli_argtable *args) {
 
     count = 0;
     count += args->print->count > 0 ? 1 : 0;
+    count += args->bootstrap_print->count > 0 ? 1 : 0;
     count += args->eval->count > 0 ? 1 : 0;
     count += args->system_prompt->count > 0 ? 1 : 0;
     count += args->agent->count > 0 ? 1 : 0;
@@ -194,6 +205,7 @@ int psi_cli_parse(struct psi_cli_options *options, int argc, char **argv) {
 
     options->mode = PSI_ENABLE_TUI ? PSI_CLI_MODE_TUI : PSI_CLI_MODE_REPL;
     options->payload = NULL;
+    options->custom_prompt = NULL;
     /* Build systems may provide a boot path; otherwise embedded Lua is used. */
     options->boot_file = PSI_LUA_BOOT_FILE;
     options->session_file = NULL;
@@ -246,9 +258,18 @@ int psi_cli_parse(struct psi_cli_options *options, int argc, char **argv) {
         goto out;
     }
 
+    if (args.custom_prompt->count)
+        options->custom_prompt = args.custom_prompt->sval[0];
+    if (args.message->count && !args.print->count) {
+        fprintf(stderr, "a positional message requires --print\n");
+        goto out;
+    }
     if (args.print->count > 0) {
         options->mode = PSI_CLI_MODE_PRINT;
-        options->payload = args.print->sval[0];
+        options->payload = args.message->count ? args.message->sval[0] : NULL;
+    } else if (args.bootstrap_print->count > 0) {
+        options->mode = PSI_CLI_MODE_BOOTSTRAP_PRINT;
+        options->payload = args.bootstrap_print->sval[0];
     } else if (args.tui->count > 0) {
         options->mode = PSI_CLI_MODE_TUI;
     } else if (args.repl->count > 0) {

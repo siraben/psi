@@ -63,6 +63,7 @@ useful before the binary is installed. Regenerate this table from
 |---|---|---|
 | `--agent` | `TEXT` | run a single coding-agent turn |
 | `--boot` | `FILE` | override the Lua bootstrap file |
+| `--bootstrap-print` | `TEXT` | run the bootstrap diagnostic |
 | `--chat` | — | use the chat-style TUI (transcript flows into terminal scrollback) |
 | `--compact` | `N` | compact the current session, keeping the most recent N messages |
 | `-c`, `--continue` | — | continue the most recent session for the current directory |
@@ -74,12 +75,13 @@ useful before the binary is installed. Regenerate this table from
 | `--no-extensions` | — | disable user extension discovery |
 | `--no-prompt-templates` | — | disable prompt template discovery (alias -np) |
 | `--no-trust` | — | never load this directory's .psi resources |
-| `--print` | `TEXT` | run the bootstrap print-mode handler |
+| `-p`, `--print` | — | run one agent turn with piped input or a message |
 | `--prompt-template` | `FILE` | load an extra prompt template file or directory |
 | `--repl` | — | run the interactive line editor shell |
 | `-r`, `--resume` | — | pick a session to resume (TUI picker) |
 | `--session` | `FILE` | load and save a JSONL session file |
-| `--system-prompt` | — | print the default coding-agent system prompt |
+| `--show-system-prompt` | — | print the effective system prompt |
+| `--system-prompt` | `TEXT|FILE` | override the base system prompt |
 | `--thinking` | `LEVEL` | thinking level: off, minimal, low, medium, high, xhigh, max |
 | `--trust` | — | trust this directory's .psi resources without prompting |
 | `--tui` | — | run the inline interactive TUI |

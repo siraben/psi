@@ -5768,6 +5768,18 @@ int psi_vm_run_lua_mode(
     lua_newtable(vm->L);
     lua_pushstring(vm->L, mode);
     lua_setfield(vm->L, -2, "mode");
+    if (options->custom_prompt != NULL) {
+        lua_pushstring(vm->L, options->custom_prompt);
+        lua_setfield(vm->L, -2, "custom_prompt");
+    }
+    if (options->mode == PSI_CLI_MODE_PRINT) {
+#ifdef _WIN32
+        lua_pushboolean(vm->L, !_isatty(_fileno(stdin)));
+#else
+        lua_pushboolean(vm->L, !isatty(fileno(stdin)));
+#endif
+        lua_setfield(vm->L, -2, "read_stdin");
+    }
     if (options->payload != NULL) {
         lua_pushstring(vm->L, options->payload);
         lua_setfield(vm->L, -2, "payload");

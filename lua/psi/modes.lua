@@ -423,7 +423,16 @@ end
 -- ---------- dispatcher ----------
 
 local DISPATCH = {
-  print = M.run_print,
+  ["bootstrap-print"] = M.run_print,
+  print = function(opts)
+    local input = opts.read_stdin and io.read("*a") or ""
+    opts.payload = input .. (opts.payload or "")
+    if opts.payload == "" then
+      io.stderr:write("--print requires a message or piped input\n")
+      return false
+    end
+    return M.run_agent(opts)
+  end,
   eval = M.run_eval,
   ["system-prompt"] = M.run_system_prompt,
   agent = M.run_agent,
@@ -434,6 +443,7 @@ local DISPATCH = {
 
 function M.run(opts)
   opts = opts or {}
+  prompt.set_base_prompt(opts.custom_prompt)
   psi.no_context_files = not not opts.no_context_files
   if psi.prompt_templates then
     if opts.no_prompt_templates then

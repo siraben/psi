@@ -16,6 +16,7 @@ int main(int argc, char **argv) {
     case PSI_CLI_MODE_VERSION:
         printf("%s\n", PSI_VERSION);
         return 0;
+    case PSI_CLI_MODE_BOOTSTRAP_PRINT:
     case PSI_CLI_MODE_PRINT:
     case PSI_CLI_MODE_EVAL:
     case PSI_CLI_MODE_REPL:
