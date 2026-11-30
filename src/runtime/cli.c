@@ -27,6 +27,7 @@ struct psi_cli_argtable {
     struct arg_lit *system_prompt;
     struct arg_str *agent;
     struct arg_str *model;
+    struct arg_str *provider;
     struct arg_str *thinking;
     struct arg_int *max_tokens;
     struct arg_int *compact;
@@ -76,6 +77,7 @@ static int psi_cli_build_argtable(struct psi_cli_argtable *args) {
     args->system_prompt =
         arg_lit0(NULL, "system-prompt", "print the default coding-agent system prompt");
     args->agent = arg_str0(NULL, "agent", "TEXT", "run a single coding-agent turn");
+    args->provider = arg_str0(NULL, "provider", "NAME", "select the model provider");
     args->model = arg_str0(NULL, "model", "MODEL", "model to use with --agent");
     args->thinking = arg_str0(
         NULL, "thinking", "LEVEL", "thinking level: off, minimal, low, medium, high, xhigh, max");
@@ -110,6 +112,7 @@ static int psi_cli_build_argtable(struct psi_cli_argtable *args) {
     status |= psi_cli_argtable_add(args, args->system_prompt);
     status |= psi_cli_argtable_add(args, args->agent);
     status |= psi_cli_argtable_add(args, args->model);
+    status |= psi_cli_argtable_add(args, args->provider);
     status |= psi_cli_argtable_add(args, args->thinking);
     status |= psi_cli_argtable_add(args, args->max_tokens);
     status |= psi_cli_argtable_add(args, args->compact);
@@ -198,6 +201,7 @@ int psi_cli_parse(struct psi_cli_options *options, int argc, char **argv) {
     options->boot_file = PSI_LUA_BOOT_FILE;
     options->session_file = NULL;
     options->model = NULL;
+    options->provider = NULL;
     options->thinking_level = NULL;
     options->layout_mode = NULL;
     options->prompt_template_file = NULL;
@@ -307,6 +311,8 @@ int psi_cli_parse(struct psi_cli_options *options, int argc, char **argv) {
     if (args.no_trust->count > 0) {
         options->trust_override = 0;
     }
+    if (args.provider->count)
+        options->provider = args.provider->sval[0];
     if (args.model->count > 0) {
         options->model = args.model->sval[0];
     }

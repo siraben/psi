@@ -21,6 +21,7 @@ struct psi_cli_options {
     const char *boot_file;
     const char *session_file;
     const char *model;
+    const char *provider;
     const char *thinking_level;
     const char *layout_mode;
     const char *prompt_template_file;

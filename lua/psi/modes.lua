@@ -434,6 +434,13 @@ local DISPATCH = {
 
 function M.run(opts)
   opts = opts or {}
+  local registry = require("psi.api_registry")
+  if opts.provider and not registry.provider(opts.provider) then
+    io.stderr:write("unknown provider: " .. opts.provider .. "\n")
+    return false
+  end
+  registry.cli_provider = opts.provider
+  agent.configure(opts)
   psi.no_context_files = not not opts.no_context_files
   if psi.prompt_templates then
     if opts.no_prompt_templates then
