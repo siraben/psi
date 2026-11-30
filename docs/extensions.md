@@ -482,7 +482,9 @@ below. Handlers must be fast because they run on the turn's critical path.
 psi emits hyphenated event names and aliases several of them to pi-style
 underscore names (`turn_end`, `tool_execution_start`,
 `after_provider_response`, etc.) for extension code. `resources_discover`
-retains its underscore name.
+retains its underscore name. `tool-call` and `tool-result` are execution
+notifications, not render notifications: rendering an existing call or result
+does not emit them again.
 
 | Event | Firing site | Payload |
 |---|---|---|

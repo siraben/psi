@@ -10,6 +10,8 @@ the constraints that guide new work.
   Lua embedding boundaries.
 - Keep policy in Lua. Session orchestration, provider logic, rendering,
   commands, layout, and tool policy belong under `lua/psi/`.
+- Emit tool lifecycle events from dispatch, not rendering. Repainting or
+  replaying a transcript must not report new tool executions.
 - Keep execution single-threaded at the Lua boundary. One thread owns
   `lua_State`; no helper thread may call into Lua.
 - Keep frontends thin. Print, REPL, and TUI are different I/O shells over the

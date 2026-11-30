@@ -182,12 +182,11 @@ end
 -- Bridge render events onto psi.events. Extensions subscribe with
 -- psi.events.on(name, fn); the render bus is preserved untouched
 -- because each bridge handler returns nil (contributes "" to the
--- string-concat contract).
+-- string-concat contract). Tool lifecycle events come directly from
+-- provider dispatch, not rendering: repaint or replay is not execution.
 for _, ev in ipairs({
   "assistant-text",
   "thinking-delta",
-  "tool-call",
-  "tool-result",
   "before-turn",
   "after-turn",
 }) do
