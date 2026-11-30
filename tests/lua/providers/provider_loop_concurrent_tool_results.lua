@@ -7,6 +7,13 @@ local session = require("psi.session_manager")
 local helpers = require("psi.tool_helpers")
 local records = require("psi.records")
 local calls, started, completed, observed = {}, {}, {}, {}
+local execution_start, execution_end = {}, {}
+psi.events.on("tool_execution_start", function(p)
+  execution_start[p.id] = (execution_start[p.id] or 0) + 1
+end)
+psi.events.on("tool_execution_end", function(p)
+  execution_end[p.id] = (execution_end[p.id] or 0) + 1
+end)
 for i = 1, 3 do
   calls[i] = { type = "tool_use", id = "distinct-" .. i, name = "overlap_probe", input = { index = i } }
 end
@@ -44,6 +51,9 @@ local ok, text = sched.run(function()
   return loop.run_turn({
     max_retries = 0,
     observer = {
+      on_tool_call = function(id, name, json)
+        psi.render.handle_event("tool-call", { id = id, tool = name, input = psi.json_decode(json) })
+      end,
       on_tool_result = function(id, name, json)
         assert(not observed[id], "duplicate result observation")
         assert(name == "overlap_probe")
@@ -51,6 +61,7 @@ local ok, text = sched.run(function()
         local result = psi.json_decode(json)
         assert(completed[i] and result.ok and result.output == "result-" .. i)
         observed[id] = true
+        psi.render.handle_event("tool-result", { id = id, tool = name, result = result })
       end,
     },
   }, {
@@ -72,6 +83,15 @@ local ok, text = sched.run(function()
   })
 end)
 assert(ok and text == "done" and requests == 2)
+for _, tool in ipairs(calls) do
+  assert(execution_start[tool.id] == 1 and execution_end[tool.id] == 1)
+  psi.render.handle_event("tool-call", { id = tool.id, tool = tool.name, input = tool.input })
+  psi.render.handle_event("tool-result", {
+    id = tool.id, tool = tool.name, result = { ok = false, error = "aborted" },
+  })
+  assert(execution_start[tool.id] == 1, "historical rendering must not emit tool execution")
+  assert(execution_end[tool.id] == 1, "rendering an aborted result must not emit tool completion")
+end
 local result_count = 0
 for _, message in ipairs(session.messages()) do
   if message.role == "tool-result" then
