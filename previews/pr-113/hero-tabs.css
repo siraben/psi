@@ -1,0 +1,16 @@
+.hero-showcase { min-width: 0; }
+.hero-showcase [hidden] { display: none; }
+.hero-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.hero-tabs button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--ink);
+  cursor: pointer;
+  font: 500 14px/1.4 var(--sans);
+  padding: 6px 12px;
+}
+.hero-tabs button[aria-selected="true"] { background: #fff; border-color: var(--line); }
+.hero-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#hero-unkernel iframe { display: block; width: 100%; height: clamp(350px, 44vw, 480px); border: 0; }
+.hero-demo-popout { display: inline-block; margin-top: 5px; font-size: 13px; }
