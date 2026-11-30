@@ -151,17 +151,6 @@ function chat.editor_undo(state)
   return true
 end
 
-function chat.resolve_mode(opts)
-  local explicit = opts and opts.layout_mode
-  if explicit == chat.CHAT or explicit == chat.FRAME then
-    return explicit
-  end
-  if settings.get("tui.layout.mode", chat.FRAME) == chat.CHAT then
-    return chat.CHAT
-  end
-  return chat.FRAME
-end
-
 function chat.render_picker_lines(lines, cursor_row, cursor_col, cursor_visible, force_full)
   if type(psi.tui_render_lines) == "function" then
     psi.tui_render_lines(lines, cursor_row, cursor_col, cursor_visible, force_full == true, 1)
@@ -564,6 +553,27 @@ local function env_bool(name)
     return true
   end
   return nil
+end
+
+function chat.resolve_mode(opts)
+  local mode = opts and opts.layout_mode
+  if not mode then
+    if env_bool("PSI_TUI_ALT_SCREEN") then
+      mode = "fullscreen"
+    else
+      mode = settings.get("tui.layout.mode", nil)
+      if mode == nil and env_bool("PSI_TUI_FULLSCREEN") then
+        mode = chat.FRAME
+      end
+    end
+  end
+  if mode == "fullscreen" then
+    return chat.FRAME, true
+  end
+  if mode == chat.FRAME then
+    return chat.FRAME, false
+  end
+  return chat.CHAT, false
 end
 
 local function env_integer(name)
@@ -2513,6 +2523,20 @@ end
 -- run once per redraw here; the row count is stashed on state so
 -- layout_rows can account for the variable footer height without
 -- re-running (potentially stateful) hooks.
+function chat.workspace_line(state, width)
+  local cwd = psi.cwd() or "."
+  local cached = state.workspace_bar_cache
+  if not cached or cached.cwd ~= cwd or cached.width ~= width then
+    cached = {
+      cwd = cwd,
+      width = width,
+      line = tui.compose_bar(tui.workspace_bar_for_width(cwd, width), width),
+    }
+    state.workspace_bar_cache = cached
+  end
+  return cached.line
+end
+
 function chat.footer_extra_lines(state, status_arg)
   local rows = {}
   if tui.has_footer_line_hooks ~= nil and tui.has_footer_line_hooks() then
@@ -2588,7 +2612,8 @@ local function redraw(state)
   local terminal_width, terminal_height = current_size()
   state.width = terminal_width
   state.terminal_height = terminal_height
-  state.height = inline_viewport_height(terminal_height)
+  state.height = state.alt_screen_active and terminal_height
+    or inline_viewport_height(terminal_height)
   -- status_arg doubles as the arg table for status/footer-line hooks.
   -- Build it before layout so the footer-line hooks run exactly once
   -- per redraw and layout_rows sees the stashed extra-row count.
@@ -2616,7 +2641,6 @@ local function redraw(state)
   local max_scroll = math.max(0, total_lines - rows.transcript_height)
   state.last_transcript_height = rows.transcript_height
   local status_text = ""
-  local cwd
   local frame = ensure_frame_components(state)
   local frame_width
 
@@ -2635,17 +2659,7 @@ local function redraw(state)
   -- many terminals in pending-wrap state, so the following CRLF can advance
   -- two rows and invalidate relative cursor accounting.
   frame_width = math.max(1, state.width - FRAME_WIDTH_MARGIN)
-  cwd = psi.cwd() or "."
-  local ws_cache = state.workspace_bar_cache
-  if ws_cache == nil or ws_cache.cwd ~= cwd or ws_cache.width ~= frame_width then
-    ws_cache = {
-      cwd = cwd,
-      width = frame_width,
-      line = tui.compose_bar(tui.workspace_bar_for_width(cwd, frame_width), frame_width),
-    }
-    state.workspace_bar_cache = ws_cache
-  end
-  frame.workspace:set_lines({ ws_cache.line })
+  frame.workspace:set_lines({ chat.workspace_line(state, frame_width) })
 
   local first_line = total_lines - rows.transcript_height - state.scroll_offset + 1
   if first_line < 1 then
@@ -2835,6 +2849,11 @@ function chat.redraw(state)
   -- new line at column 1, otherwise the next line gets emitted starting
   -- where the previous one ended.
   local committed_target = math.max(0, #state.entries - 1)
+  local last = state.entries[#state.entries]
+  if last and (last.kind == "info" or last.kind == "warning" or last.kind == "error") then
+    -- Notices are immutable; commit them once instead of replaying on each edit.
+    committed_target = #state.entries
+  end
   while state.chat_committed_entry_count < committed_target do
     local idx = state.chat_committed_entry_count + 1
     local entry = state.entries[idx]
@@ -2856,7 +2875,7 @@ function chat.redraw(state)
 
   -- 3. Build live region: last entry (if any) + status + input box + footer.
   local live_lines = {}
-  if #state.entries > 0 then
+  if #state.entries > state.chat_committed_entry_count then
     local idx = #state.entries
     local entry = state.entries[idx]
     local prev = state.entries[idx - 1]
@@ -2966,6 +2985,7 @@ function chat.redraw(state)
       frame_width
     )
   end
+  live_lines[#live_lines + 1] = chat.workspace_line(state, frame_width)
   live_lines[#live_lines + 1] = chat.footer_bar_line(state, status_arg, frame_width)
   for _, row in ipairs(footer_extra) do
     live_lines[#live_lines + 1] = row
@@ -6344,16 +6364,11 @@ function M.run(opts)
   end)
   local runtime = agent_runtime.new(opts)
 
-  local layout_mode = chat.resolve_mode(opts)
-  local persistent_alt_screen = layout_mode == chat.FRAME and env_bool("PSI_TUI_ALT_SCREEN") == true
-  local alt_screen_active = persistent_alt_screen
-    or layout_mode == chat.CHAT
-    or not not opts.resume
-    or not not opts.continue_recent
+  local layout_mode, persistent_alt_screen = chat.resolve_mode(opts)
+  local alt_screen_active = persistent_alt_screen or not not opts.resume
 
-  -- Pickers use absolute positioning in a temporary alternate screen. An
-  -- explicit PSI_TUI_ALT_SCREEN=1 keeps frame mode there and leaves mouse
-  -- capture enabled for application-owned wheel scrolling.
+  -- Pickers use absolute positioning in a temporary alternate screen;
+  -- ordinary regular-mode startup never touches mouse tracking or scrollback.
   if alt_screen_active then
     chat.set_alt_screen(true)
   end
@@ -6378,6 +6393,10 @@ function M.run(opts)
 
   if alt_screen_active and not persistent_alt_screen then
     chat.set_alt_screen(false)
+    -- The picker disabled bracketed paste when leaving its terminal mode.
+    if type(psi.tui_write) == "function" then
+      psi.tui_write("\27[?2004h")
+    end
     alt_screen_active = false
   end
 

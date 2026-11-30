@@ -61,10 +61,10 @@ Ctrl-Shift-P cycle models, Ctrl-T toggles thinking blocks, and the prompt border
 tracks the active effort color. Thinking visibility is sticky via
 `hideThinkingBlock` in `~/.config/psi/settings.json` (or
 `$XDG_CONFIG_HOME/psi/settings.json`). Up/Down stay in the editor and its
-history; PgUp/PgDn scroll the transcript in frame/fullscreen mode. Normal-screen
-chat mode leaves mouse-wheel scrollback to the terminal, while
-`PSI_TUI_ALT_SCREEN=1` enables application-owned wheel scrolling and Alt-wheel
-acceleration. Startup shows the name and version (`psi v…`), without a graphic logo.
+history. In regular mode (the default), the transcript stays in terminal
+scrollback. In macOS Terminal, use two fingers or the mouse wheel to scroll.
+In `psi --tui-mode fullscreen`, Psi handles wheel, Alt-wheel, and PgUp/PgDn
+scrolling. Set `tui.layout.mode` to `fullscreen` to use it for every session.
 
 The default `pi-dark` / `pi-light` palettes exactly match released Pi 0.87.1
 (the same palette used by 0.84.4). The `dark` / `light` aliases and existing
