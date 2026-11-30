@@ -83,8 +83,24 @@ end
 
 -- Ordered sections and wording follow Pi 1.4.0 system-prompt.ts and
 -- skills.ts (MIT, Mario Zechner); branding/docs and executable tools are local.
+local cli_base_prompt
+
+function M.set_base_prompt(input)
+  cli_base_prompt = input
+  if input and input ~= "" and psi.file_exists(input) then
+    local content = psi.read_file(input)
+    if content then
+      cli_base_prompt = content:gsub("^\239\187\191", "")
+    end
+  end
+end
+
 function M.system_sections()
-  local _, custom = resources.system_prompt_file()
+  local custom = cli_base_prompt
+  if not custom then
+    local _
+    _, custom = resources.system_prompt_file()
+  end
   local _, addendum = resources.append_system_prompt_file()
   local all_tools = tools.active()
   local have, sections, order = tool_set(all_tools), {}, {}

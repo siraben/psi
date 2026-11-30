@@ -65,6 +65,8 @@ static const char *psi_mode_name(enum psi_cli_mode mode) {
     switch (mode) {
     case PSI_CLI_MODE_PRINT:
         return "print";
+    case PSI_CLI_MODE_BOOTSTRAP_PRINT:
+        return "bootstrap-print";
     case PSI_CLI_MODE_EVAL:
         return "eval";
     case PSI_CLI_MODE_REPL:

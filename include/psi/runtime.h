@@ -12,12 +12,14 @@ enum psi_cli_mode {
     PSI_CLI_MODE_SYSTEM_PROMPT = 5,
     PSI_CLI_MODE_AGENT = 6,
     PSI_CLI_MODE_COMPACT = 7,
-    PSI_CLI_MODE_TUI = 8
+    PSI_CLI_MODE_TUI = 8,
+    PSI_CLI_MODE_BOOTSTRAP_PRINT = 9
 };
 
 struct psi_cli_options {
     enum psi_cli_mode mode;
     const char *payload;
+    const char *custom_prompt;
     const char *boot_file;
     const char *session_file;
     const char *model;
