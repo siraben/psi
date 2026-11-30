@@ -3682,6 +3682,8 @@ static int lfn_process_close_stdin(lua_State *L) {
     return 1;
 }
 
+#endif
+
 static int lfn_process_terminate(lua_State *L) {
     struct psi_process_handle **ud;
     struct psi_process_handle *h;
@@ -3700,7 +3702,6 @@ static int lfn_process_terminate(lua_State *L) {
     lua_pushboolean(L, 1);
     return 1;
 }
-#endif
 
 static int lfn_process_poll(lua_State *L) {
     struct psi_process_handle **ud;
@@ -5228,8 +5229,8 @@ static void psi_vm_register_psi(lua_State *L) {
     PSI_REG("process_write", lfn_process_write);
     PSI_REG("process_try_write", lfn_process_try_write);
     PSI_REG("process_close_stdin", lfn_process_close_stdin);
-    PSI_REG("process_terminate", lfn_process_terminate);
 #endif
+    PSI_REG("process_terminate", lfn_process_terminate);
     PSI_REG("process_poll", lfn_process_poll);
     PSI_REG("process_finish", lfn_process_finish);
     PSI_REG("session_append", lfn_session_append);
