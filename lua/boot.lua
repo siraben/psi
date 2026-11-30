@@ -61,12 +61,6 @@ psi.extensions = psi.extensions or {}
 psi.extensions.osc52_clipboard = require("psi.extensions.osc52_clipboard")
 psi.extensions.vim_keybindings = require("psi.extensions.vim_keybindings")
 
-function psi.install_builtin_extensions()
-  psi.extensions.osc52_clipboard.register(psi)
-  psi.extensions.vim_keybindings.register(psi)
-end
-
-psi.install_builtin_extensions()
 psi.modes = require("psi.modes")
 psi.markdown = require("psi.markdown")
 
@@ -95,11 +89,14 @@ local function load_extension(acquire, name, label)
   end
 end
 
-for _, module_name in ipairs({
-  "psi.extensions.btw",
-}) do
+function psi.install_builtin_extensions()
+  psi.extensions.osc52_clipboard.register(psi)
+  psi.extensions.vim_keybindings.register(psi)
+  local module_name = "psi.extensions.btw"
   load_extension(require, module_name, "packaged extension " .. module_name)
 end
+
+psi.install_builtin_extensions()
 
 -- Default event-hook registrations.
 --

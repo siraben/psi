@@ -203,6 +203,11 @@ function M.unregister_startup_hook(name)
   startup_hooks[name] = nil
 end
 
+function M.clear_extension_lifecycle_hooks()
+  startup_hooks = {}
+  command_action_handlers = {}
+end
+
 function M.run_startup_hooks(startup_context)
   for name, fn in pairs(startup_hooks) do
     local ok, err = pcall(fn, startup_context or {})

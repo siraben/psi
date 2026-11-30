@@ -729,6 +729,11 @@ local function cmd_trust(rest)
   return records.new_command_action("print", table.concat(lines, "\n"))
 end
 
+-- Built-in commands use a separate static table. Only extension registrations
+-- and their derived caches need to be reset when reloading.
+local registered = {}
+local registered_version = 0
+
 local function cmd_reload()
   if psi.settings and psi.settings.reload then
     pcall(psi.settings.reload)
@@ -742,6 +747,9 @@ local function cmd_reload()
     end
   end
   if psi.tui then
+    if psi.tui.clear_extension_lifecycle_hooks then
+      pcall(psi.tui.clear_extension_lifecycle_hooks)
+    end
     if psi.tui.clear_key_handlers then
       pcall(psi.tui.clear_key_handlers)
     end
@@ -767,6 +775,9 @@ local function cmd_reload()
   if psi.prompt and psi.prompt.clear_transformers then
     pcall(psi.prompt.clear_transformers)
   end
+  registered = {}
+  registered_version = registered_version + 1
+  require("psi.tool_registry").reset_builtins()
   if type(psi.install_builtin_extensions) == "function" then
     pcall(psi.install_builtin_extensions)
   end
@@ -1314,8 +1325,6 @@ local BUILTIN_COMMANDS = {
   },
 }
 
-local registered = {}
-local registered_version = 0
 local registered_sorted_cache = nil
 local registered_sorted_version = -1
 
