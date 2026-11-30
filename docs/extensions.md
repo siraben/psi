@@ -375,6 +375,7 @@ These are part of the stable surface:
 | `psi.session_message_count()` / `psi.session_messages()` | Read current in-memory session. |
 | `psi.embedded_doc(name)` / `psi.embedded_doc_names()` | Fetch doc files bundled into the binary (e.g. `README.md`). |
 | `psi.embedded_source(name)` / `psi.embedded_source_names()` | Fetch the raw Lua source of an embedded module (e.g. `psi.render`). Useful for live introspection when there is no on-disk path. |
+| `psi.process_terminate(handle)` | Request termination of a child started with `psi.process_begin` or `psi.process_begin_argv`, even without MCP. Call `psi.process_finish(handle)` to collect the result and release the handle. |
 | `psi.tool_call(name, input)` | Dispatch a tool through the full before/after hook chain. Prefer this over calling `tool.impl` directly: `impl` skips hook processing (permissions, redaction, extension transforms). |
 | `psi.tools.cancel(reason)` | Shorthand for a failure `ToolResult` used in before-hooks to short-circuit dispatch. Example: `tools.add_before_hook(function(n, i) if n == "bash" and i.command:find("rm %-rf") then return tools.cancel("refused") end end)`. |
 | `psi.prompt.register_transformer(fn)` | Append a system-prompt rewriter. Receives the assembled prompt, returns a replacement (or `nil` to leave it). Runs after built-in assembly; transformers stack in registration order. |
