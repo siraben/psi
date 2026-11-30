@@ -286,6 +286,8 @@ def t_tui_default(psi: Psi):
     )
     raw.assert_clean_exit()
     assert_bytes_contains(raw, b"xterm 256 background swatches", "bare psi did not launch TUI")
+    assert_bytes_not_contains(raw, b"\x1b[?1049h", "regular startup stays on the primary screen")
+    assert_bytes_not_contains(raw, b"\x1b[?1000h", "regular startup leaves wheel events to the terminal")
 
 
 @test("mode/tui_auth_permission_warning_owned", requires=('tui',))
@@ -475,7 +477,7 @@ def t_tui_external_editor_releases_and_reanchors(psi: Psi):
         "printf '\\357\\273\\277edited prompt\\n' > \"$1\"\n"
     )
     editor.chmod(0o755)
-    for args, layout in ((["--tui"], "frame"), (["--chat"], "chat")):
+    for args, layout in ((["--tui-mode", "fullscreen"], "frame"), (["--chat"], "chat")):
         state = psi.tmp / f"tui-editor-state-{layout}"
         path_capture = psi.tmp / f"tui-editor-path-{layout}"
         raw = run_pty(
@@ -504,8 +506,11 @@ def t_tui_external_editor_releases_and_reanchors(psi: Psi):
         editor_temp = Path(path_capture.read_text())
         if editor_temp.exists():
             raise Fail(f"{layout} editor temp file was not removed: {editor_temp}")
-        assert_contains(raw.screen_text, "EDITOR_STDOUT_SENTINEL", f"{layout} editor scrollback")
-        assert_contains(raw.screen_text, "EDITOR_STDERR_SENTINEL", f"{layout} editor stderr scrollback")
+        # Only the regular layout shares native scrollback with the editor.
+        # A fullscreen repaint restores the app viewport after the editor exits.
+        if layout == "chat":
+            assert_contains(raw.screen_text, "EDITOR_STDOUT_SENTINEL", "regular editor scrollback")
+            assert_contains(raw.screen_text, "EDITOR_STDERR_SENTINEL", "regular editor stderr scrollback")
         debug_log = state / "psi" / "debug.log"
         logged = debug_log.read_text() if debug_log.exists() else ""
         assert_not_contains(
@@ -521,7 +526,7 @@ def t_tui_suspend_resumes_and_reanchors(psi: Psi):
     def resume(child: pexpect.spawn) -> None:
         os.kill(child.pid, signal.SIGCONT)
 
-    for args, layout in ((["--tui"], "frame"), (["--chat"], "chat")):
+    for args, layout in ((["--tui-mode", "fullscreen"], "frame"), (["--chat"], "chat")):
         raw = run_pty(
             [psi.binary, *args],
             [
@@ -1536,7 +1541,7 @@ def t_tui_resizes_without_input(psi: Psi):
                 child.terminate(force=True)
             child.close(force=False)
 
-    inline_small, inline_large = output_after_resize(["--tui"], b"/quit\r")
+    inline_small, inline_large = output_after_resize(["--tui-mode", "fullscreen"], b"/quit\r")
     assert_bytes_contains(inline_small, b"\x1b[?2026h", "inline TUI redraw after shrink")
     assert_bytes_contains(inline_large, b"\x1b[?2026h", "inline TUI redraw after grow")
     chat_small, chat_large = output_after_resize(["--chat"], b"/quit\r")
@@ -1748,14 +1753,14 @@ def t_tui_thinking_toggle_persists_without_sticky_status(psi: Psi):
 @test("mode/tui_alt_screen_captures_mouse_wheel", requires=('tui',))
 def t_tui_alt_screen_captures_mouse_wheel(psi: Psi):
     raw = run_pty(
-        [psi.binary, "--tui"],
+        [psi.binary, "--tui-mode", "fullscreen"],
         [
             (b"", 0.6),
             (b"\x1b[<64;1;1M\x1b[<72;1;1M", 0.2),
             (b"/quit\r", 0.8),
         ],
         env_extra={
-            "PSI_TUI_ALT_SCREEN": "1",
+            "PSI_TUI_ALT_SCREEN": "",
             "XDG_STATE_HOME": str(psi.tmp / "state-tui-alt-mouse"),
         },
     )
@@ -2061,7 +2066,7 @@ def t_tui_multiline_prompt(psi: Psi):
 
 @test("mode/tui_short_viewport", requires=('tui',))
 def t_tui_short_viewport(psi: Psi):
-    for args, layout in ((["--tui"], "frame"), (["--chat"], "chat")):
+    for args, layout in ((["--tui-mode", "fullscreen"], "frame"), (["--chat"], "chat")):
         raw = run_pty(
             [psi.binary, *args],
             [
