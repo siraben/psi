@@ -87,6 +87,7 @@ useful before the binary is installed. Regenerate this table from
 | `--thinking` | `LEVEL` | thinking level: off, minimal, low, medium, high, xhigh, max |
 | `-a`, `--trust` | — | trust this directory's .psi resources (alias --approve) |
 | `--tui` | — | run the inline interactive TUI |
+| `--tui-mode` | `MODE` | TUI mode: regular (default) or fullscreen |
 | `-v`, `--version` | — | show version |
 <!-- @end -->
 

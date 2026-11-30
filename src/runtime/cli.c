@@ -39,6 +39,7 @@ struct psi_cli_argtable {
     struct arg_lit *resume;
     struct arg_lit *continue_recent;
     struct arg_lit *chat;
+    struct arg_str *tui_mode;
     struct arg_lit *no_extensions;
     struct arg_lit *no_context_files;
     struct arg_lit *no_prompt_templates;
@@ -99,6 +100,8 @@ static int psi_cli_build_argtable(struct psi_cli_argtable *args) {
         arg_lit0("c", "continue", "continue the most recent session for the current directory");
     args->chat = arg_lit0(
         NULL, "chat", "use the chat-style TUI (transcript flows into terminal scrollback)");
+    args->tui_mode =
+        arg_str0(NULL, "tui-mode", "MODE", "TUI mode: regular (default) or fullscreen");
     args->no_extensions =
         arg_lit0(NULL, "no-extensions", "disable user extension discovery (alias -ne)");
     args->no_context_files =
@@ -134,6 +137,7 @@ static int psi_cli_build_argtable(struct psi_cli_argtable *args) {
     status |= psi_cli_argtable_add(args, args->resume);
     status |= psi_cli_argtable_add(args, args->continue_recent);
     status |= psi_cli_argtable_add(args, args->chat);
+    status |= psi_cli_argtable_add(args, args->tui_mode);
     status |= psi_cli_argtable_add(args, args->no_extensions);
     status |= psi_cli_argtable_add(args, args->no_context_files);
     status |= psi_cli_argtable_add(args, args->no_prompt_templates);
@@ -323,6 +327,16 @@ int psi_cli_parse(struct psi_cli_options *options, int argc, char **argv) {
     if (options->resume && options->continue_recent) {
         fprintf(stderr, "--resume and --continue are mutually exclusive\n");
         goto out;
+    }
+    if (args.tui_mode->count > 0) {
+        if (strcmp(args.tui_mode->sval[0], "regular") == 0) {
+            options->layout_mode = "chat";
+        } else if (strcmp(args.tui_mode->sval[0], "fullscreen") == 0 && !args.chat->count) {
+            options->layout_mode = "fullscreen";
+        } else {
+            fprintf(stderr, "--tui-mode requires regular or fullscreen (without --chat)\n");
+            goto out;
+        }
     }
     if (args.chat->count > 0) {
         options->layout_mode = "chat";
