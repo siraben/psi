@@ -18,6 +18,9 @@ run a single coding\-agent turn
 \fB\-\-boot\fR \fIFILE\fR
 override the Lua bootstrap file
 .TP
+\fB\-\-bootstrap-print\fR \fITEXT\fR
+run the bootstrap diagnostic
+.TP
 \fB\-\-chat\fR
 use the chat\-style TUI (transcript flows into terminal scrollback)
 .TP
@@ -54,8 +57,8 @@ keep the session in memory without saving it
 \fB\-\-no-trust\fR
 skip this directory's .psi resources (aliases \-\-no\-approve, \-na)
 .TP
-\fB\-\-print\fR \fITEXT\fR
-run the bootstrap print\-mode handler
+\fB-p\fR, \fB\-\-print\fR
+run one agent turn with piped input or a message
 .TP
 \fB\-\-prompt-template\fR \fIFILE\fR
 load an extra prompt template file or directory
@@ -72,8 +75,11 @@ pick a session to resume (TUI picker)
 \fB\-\-session\fR \fIFILE\fR
 load and save a JSONL session file
 .TP
-\fB\-\-system-prompt\fR
-print the default coding\-agent system prompt
+\fB\-\-show-system-prompt\fR
+print the effective system prompt
+.TP
+\fB\-\-system-prompt\fR \fITEXT|FILE\fR
+override the base system prompt
 .TP
 \fB\-\-thinking\fR \fILEVEL\fR
 thinking level: off, minimal, low, medium, high, xhigh, max
