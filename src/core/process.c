@@ -30,6 +30,8 @@
 #include "libc/nt/ipc.h"
 #include "libc/nt/process.h"
 #include "libc/nt/runtime.h"
+#include "libc/proc/ntspawn.h"
+extern char **environ;
 #include "libc/nt/struct/processinformation.h"
 #include "libc/nt/struct/securityattributes.h"
 #include "libc/nt/struct/startupinfo.h"
@@ -701,7 +703,8 @@ static void psi_process_windows_terminate_tree(struct psi_process_handle *h, uin
 }
 
 static int psi_process_begin_windows_cmdline(char *const argv[], int raw_tail_index,
-    const struct psi_abort_signal *abort_signal, struct psi_process_handle **out) {
+    char *const env[], const struct psi_abort_signal *abort_signal,
+    struct psi_process_handle **out) {
     struct NtSecurityAttributes sa;
     struct NtStartupInfo si;
     struct NtProcessInformation pi;
@@ -758,8 +761,19 @@ static int psi_process_begin_windows_cmdline(char *const argv[], int raw_tail_in
     si.hStdError = stdout_write;
     memset(&pi, 0, sizeof(pi));
 
-    ok = CreateProcess(application_utf16, cmdline_utf16, NULL, NULL, PSI_NT_INHERIT_HANDLES,
-        kNtCreateNoWindow | kNtCreateNewProcessGroup, NULL, NULL, &si, &pi);
+    if (env != NULL) {
+        char16_t *block = malloc(32767u * sizeof(*block));
+        char *scratch = malloc(32767u);
+        ok = block && scratch && mkntenvblock(block, environ, env, scratch) == 0 &&
+            CreateProcess(application_utf16, cmdline_utf16, NULL, NULL, PSI_NT_INHERIT_HANDLES,
+                kNtCreateNoWindow | kNtCreateNewProcessGroup | kNtCreateUnicodeEnvironment, block,
+                NULL, &si, &pi);
+        free(scratch);
+        free(block);
+    } else {
+        ok = CreateProcess(application_utf16, cmdline_utf16, NULL, NULL, PSI_NT_INHERIT_HANDLES,
+            kNtCreateNoWindow | kNtCreateNewProcessGroup, NULL, NULL, &si, &pi);
+    }
     free(application_utf8);
     application_utf8 = NULL;
     free(application_utf16);
@@ -811,14 +825,19 @@ error:
 
 int psi_process_begin_argv(char *const argv[], const struct psi_abort_signal *abort_signal,
     struct psi_process_handle **out) {
+    return psi_process_begin_argv_env(argv, NULL, 0, abort_signal, out);
+}
+
+int psi_process_begin_argv_env(char *const argv[], char *const env[], int count,
+    const struct psi_abort_signal *abort_signal, struct psi_process_handle **out) {
 #ifdef PSI_HAVE_COSMO_DCE
     int cmd_tail_index;
 
     cmd_tail_index = psi_process_cmd_tail_index(argv);
     if (cmd_tail_index >= 0)
-        return psi_process_begin_windows_cmdline(argv, cmd_tail_index, abort_signal, out);
+        return psi_process_begin_windows_cmdline(argv, cmd_tail_index, env, abort_signal, out);
 #endif
-    return psi_process_begin_exec(argv, abort_signal, 0, 0, NULL, 0, out);
+    return psi_process_begin_exec(argv, abort_signal, 0, 0, (const char *const *)env, count, out);
 }
 
 int psi_process_begin_stdio_argv(char *const argv[], const char *const *env_pairs, int env_count,
@@ -1463,6 +1482,13 @@ int psi_process_finish(
 struct psi_process_handle {
     int placeholder;
 };
+
+int psi_process_begin_argv_env(char *const argv[], char *const env[], int count,
+    const struct psi_abort_signal *abort_signal, struct psi_process_handle **out) {
+    PSI_UNUSED(env);
+    PSI_UNUSED(count);
+    return psi_process_begin_argv(argv, abort_signal, out);
+}
 
 int psi_process_begin(const char *command, const struct psi_abort_signal *abort_signal,
     struct psi_process_handle **out) {

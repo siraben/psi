@@ -348,14 +348,14 @@ local function run_streaming_with(handle, err, tool_call_id, opts, kind)
 end
 
 function M.run_streaming(command, tool_call_id, opts)
-  local argv = platform.shell_argv(command)
-  local handle, err
-  if argv then
-    handle, err = psi.process_begin_argv(argv)
-    return run_streaming_with(handle, err, tool_call_id, opts, "process_begin_argv")
-  end
-  handle, err = psi.process_begin(command)
-  return run_streaming_with(handle, err, tool_call_id, opts, "process_begin")
+  local agent = require("psi.agent_session")
+  local registry = require("psi.api_registry")
+  local provider, requested = registry.resolve_route(agent.current_model())
+  local id = provider and registry.resolve_model(provider.name, requested)
+  local argv = platform.shell_argv(command) or { "sh", "-lc", command }
+  local env = { "PI_PROVIDER=" .. (provider and provider.name or ""), "PI_MODEL=" .. (id or "") }
+  local handle, err = psi.process_begin_argv(argv, env)
+  return run_streaming_with(handle, err, tool_call_id, opts, "process_begin_argv")
 end
 
 function M.run_streaming_argv(argv, tool_call_id, opts)

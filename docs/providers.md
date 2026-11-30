@@ -47,7 +47,7 @@ In priority order:
    `--model=openrouter/google/gemini-3-flash-preview` or
    `--model=openai-codex/gpt-5.5` or `--model=moonshot/kimi-for-coding`. The
    prefix is stripped before being forwarded to the provider.
-2. **`PSI_PROVIDER` env var:** `anthropic`, `ollama`,
+2. **`--provider NAME`:** `anthropic`, `ollama`,
    `openrouter`, `openai-codex`, `moonshot`, `xai`, `meta`,
    `github-copilot`, or `radius`.
 3. **Settings:** use `defaults.model` or `defaults.provider` from
@@ -59,6 +59,9 @@ In priority order:
    model is selected. Run `/login` or select a model explicitly. Ollama
    requires explicit selection because an auth check cannot tell whether a
    local server is running.
+
+The `bash` tool and `!`/`!!` commands receive `PI_PROVIDER` and `PI_MODEL`
+from the active model at launch. Neither variable selects a provider.
 
 ## Anthropic bearer credentials
 
@@ -324,7 +327,7 @@ psi --session=s.jsonl --model=anthropic/claude-sonnet-4-6 --agent="..."
 psi --session=s.jsonl --model=ollama/llama3.1:latest --agent="..."
 
 # Ollama via env default
-PSI_PROVIDER=ollama PSI_OLLAMA_MODEL=llama3.2 psi --agent="..."
+psi --provider ollama --model llama3.2 --agent="..."
 
 # OpenRouter
 OPENROUTER_API_KEY=... \

@@ -959,6 +959,24 @@ def t_no_session(psi: Psi):
         assert_contains(out, "session-messages: 1", "fresh in-memory turn")
     assert path.read_bytes() == before
     assert not list(state.rglob("*.jsonl"))
+@test("provider/cli_and_child_environment")
+def t_provider_cli_and_child_environment(psi: Psi):
+    env = {"PSI_PROVIDER": "anthropic", "PI_PROVIDER": "parent", "PI_MODEL": "parent-model"}
+    script = '''
+local agent = require("psi.agent_session")
+local function shell()
+  local result = psi.sched.run(function()
+    return require("psi.tool_shell").run_streaming('printf "%s/%s" "$PI_PROVIDER" "$PI_MODEL"')
+  end)
+  return result.output
+end
+local first = shell()
+agent.set_model("moonshot/k3")
+return first .. "|" .. shell() .. "|" .. os.getenv("PI_PROVIDER")
+'''
+    out = psi.run("--provider", "ollama", "--model", "local", "--eval", script, env_extra=env)
+    assert_equals(out.stdout.strip(), "ollama/local|moonshot/k3|parent", "per-command model context")
+    assert psi.run("--provider", "missing-provider", "--eval", "return 1", check=False).returncode != 0
 
 
 @test("session/list_sessions_for_cwd")
