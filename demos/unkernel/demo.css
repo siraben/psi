@@ -30,3 +30,9 @@ button span { margin-left: 12px; }
 .terminal-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 17px; }
 #status, #clipboard-status { margin: 0; font-size: 11px; color: var(--muted); }
 @media (max-width: 640px) { .wrap { width: calc(100% - 32px); } main { padding-top: 32px; } .nav { height: 56px; } }
+.embedded header { display: none; }
+.embedded main { width: 100%; padding: 0 0 4px; }
+.embedded #terminal { height: calc(100vh - 90px); }
+.embedded .terminal-frame { box-shadow: none; }
+.embedded .terminal-footer { margin: 6px 4px 0; gap: 4px 10px; }
+.embedded .terminal-footer button { padding: 3px 9px; }

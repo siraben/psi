@@ -31,6 +31,7 @@ const assets = {
   'vendor/unkernel/LICENSE': 'node_modules/unkernel/LICENSE',
   'vendor/unkernel/LICENSE-MIT': 'node_modules/unkernel/LICENSE-MIT',
   'vendor/ghostty/ghostty-vt.wasm': 'node_modules/ghostty-web/dist/ghostty-vt.wasm',
+  'vendor/ghostty/__vite-browser-external-2447137e.js': 'node_modules/ghostty-web/dist/__vite-browser-external-2447137e.js',
   'vendor/ghostty/LICENSE': 'node_modules/ghostty-web/LICENSE',
 };
 
@@ -48,9 +49,15 @@ const dimensions = /this\.canvas\.(width|height) !== (D\.(?:cols|rows) \* this\.
 if ([...ghosttySource.matchAll(dimensions)].length !== 2) {
   throw new Error('Recheck the Ghostty fractional-DPR canvas fix after upgrading');
 }
+// Let the demo decide when to focus; an embedded guest must not steal focus.
+const autoFocus = 'this.startRenderLoop(), this.focus();';
+if (ghosttySource.split(autoFocus).length !== 2) {
+  throw new Error('Recheck the Ghostty autofocus fix after upgrading');
+}
 const ghostty = resolve(here, 'dist/vendor/ghostty/ghostty-web.js');
 await rm(ghostty, { force: true });
-await writeFile(ghostty, ghosttySource.replace(dimensions, 'this.canvas.$1 !== Math.trunc($2)'));
+await writeFile(ghostty, ghosttySource.replace(dimensions, 'this.canvas.$1 !== Math.trunc($2)')
+  .replace(autoFocus, 'this.startRenderLoop();'));
 await writeFile(resolve(here, 'dist/config.mjs'), `export const relay = ${JSON.stringify(relay || '')};\n`);
 if (!relay) await rm(resolve(here, 'dist/ca-bundle.crt'), { force: true });
 console.log('Built demos/unkernel/dist/');

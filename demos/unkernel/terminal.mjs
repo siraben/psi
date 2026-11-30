@@ -3,6 +3,9 @@ import { bootPsi, psiPath } from './guest.mjs';
 import { relay } from './config.mjs';
 import { pumpTerminal, terminalOutput } from './terminal-output.mjs';
 
+const embedded = new URLSearchParams(location.search).has('embed');
+document.documentElement.classList.toggle('embedded', embedded);
+
 const form = document.querySelector('#launch');
 const network = document.querySelector('#network');
 const enabled = document.querySelector('#enable-network');
@@ -123,7 +126,7 @@ async function runSession(online) {
     paste.hidden = !navigator.clipboard?.readText;
     status.textContent = online ? 'Guest networking is enabled. Reload to discard the session.'
       : relay && !relayAvailable ? 'Offline guest. Use HTTPS to enable networking.' : 'Offline guest. Reload to discard the session.';
-    term.focus();
+    if (!embedded || online) term.focus();
     const [ended] = await Promise.all([pty.ended, output]);
     status.textContent = `Psi exited (${ended.code ?? ended.signal ?? ended.type}). Reload to restart.`;
   } catch (error) {
