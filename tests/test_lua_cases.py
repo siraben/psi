@@ -7,6 +7,7 @@ live in ``lua_runner``; this file is the thin pytest glue.
 
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 from pathlib import Path
@@ -19,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_lua_case(lua_case: lua_runner.LuaCase, tmp_path: Path, request):
+    if lua_case.windows_only and os.name != "nt":
+        pytest.skip("requires a native Windows runner")
     binary = Path(request.config.getoption("--psi")).resolve()
     if not binary.exists():
         pytest.fail(
@@ -29,6 +32,10 @@ def test_lua_case(lua_case: lua_runner.LuaCase, tmp_path: Path, request):
     cwd, env_extra, body = lua_runner.prepare(lua_case, tmp_path, ROOT)
 
     env = smoke_env(tmp_path)
+    if lua_case.windows_only:
+        for key in ("SystemRoot", "ComSpec"):
+            if key in os.environ:
+                env[key] = os.environ[key]
     env["PWD"] = str(cwd)
     env = apply_env(env, {key: value or None for key, value in env_extra.items()})
 

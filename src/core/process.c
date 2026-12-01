@@ -723,7 +723,9 @@ static int psi_process_begin_windows_cmdline(char *const argv[], int raw_tail_in
         return PSI_STATUS_ERROR;
     *out = NULL;
 
-    if (psi_process_is_cmd_exe(argv[0])) {
+    /* Keep cmd's raw command tail, but do not replace an explicitly supplied
+     * absolute executable with ComSpec or SystemRoot. */
+    if (psi_process_is_cmd_exe(argv[0]) && !psi_process_is_windows_abs_path(argv[0])) {
         application_utf8 = psi_process_resolve_windows_cmd_path();
     } else {
         application_utf8 = psi_strdup(argv[0]);
