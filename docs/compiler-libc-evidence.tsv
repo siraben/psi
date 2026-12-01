@@ -1,0 +1,58 @@
+cell	result	derivation (/nix/store/)	ELF SHA-256 or failure
+clang-cosmo	PASS	zimd6gkmjhmdag5xddcbk64xvrd7plvk-psi-grid-clang-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	bb1df51fa291fa1b42204b19bf21cc153adea8c7dda8de1c8336aa49d7c88e63
+clang-glibc	PASS	65p4ppgjgd2hjffhx1072bkkwvlpsmm2-psi-grid-clang-glibc-0.4.0.drv	c9afbc051bbfa2a9d15182811bd7792798cb968b80aa4c27ca32db1809348580
+clang-musl	PASS	xjvmlk32ja8lzv168c1nr4fbinkkpjnf-psi-grid-clang-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	999b9b26d697488673ad53bec7fe26931c8235ea88cddd550c756b6469ddb812
+compcert-cosmo	FAIL	mq5iwbqd3gs3fijzaygcz42lfa6imf8x-psi-grid-compcert-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	unsupported _Atomic
+compcert-glibc	PASS	7da7rfilk99lh4bg89g0jr1fi8rjksl2-psi-grid-compcert-glibc-0.4.0.drv	683658686a10ac92317d430964a219bdd38db4b326bd082ce2050096be0331bb
+compcert-musl	PASS	vsrv1m1d0kfs99p1w079api9wr6pvhgl-psi-grid-compcert-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	4f06a114b2b585c3b147b25d72c3176e7f9c2ea06b5689ad06728718734785e8
+cosmocc-cosmo	PASS	kmmbv6ssm43v67kch7xz1ibww5f68izc-psi-grid-cosmocc-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	556eac1d1489ee2c4dd3a141068697356cee1034197f4188d675beebd43b77bb
+cosmoclang-cosmo	PASS	6d1zzarmxw1px56swjd1bjshpjhgsizl-psi-grid-cosmoclang-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	88a5ca54994fa46850524ae101a23a0eeb54091a0dc6c1c20e2e630ad2053000
+filc-filc	PASS	rgk5pgvi5irhdgld8n302vwrzqxvyv2m-psi-grid-filc-filc-x86_64-unknown-linux-gnufilc0-0.4.0.drv	191856ef3f0de585ade38ecbfeba22f7a58b483d2620dc32e8e494a21050b762
+gcc10-cosmo	PASS	x3akrr0k24hp70ya43kpmrmygxqzlvz7-psi-grid-gcc10-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	1b531e74e27be7ac040eaa8fe846cc732d39132ccd4a370c305e9e0fcd71e05b
+gcc10-glibc	PASS	f61b4qkaff1aqsa5z3r3nj8fqkzk3nr5-psi-grid-gcc10-glibc-0.4.0.drv	da9f5b8a7fc7e735b7b7c20f54b7bccf9f68997d949999556e860c7298f4f265
+gcc10-musl	PASS	9f7pkwbv5md4fx3qix86qs33j4va2xgl-psi-grid-gcc10-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	f6b85ddc7b36f3a8e11e878adb44a6bf25db12490b82a378c073dd056c1f07db
+gcc11-cosmo	PASS	59nsds8pry9aj8hp85b29n83bw3xncmb-psi-grid-gcc11-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	b8f93dac0659d1200360ea97dc1752ba64be359d87fc5bc506e90a7a45ee06e4
+gcc11-glibc	PASS	2y45hmcszf72p06masnvm594r61r7rm7-psi-grid-gcc11-glibc-0.4.0.drv	fb6d13b37d545a258cff9425cb56c817d4d4afa7906296fa7cbf7a75159e91f5
+gcc11-musl	PASS	ny85k35hhq5dd6jz77jd4fqsp1lk48id-psi-grid-gcc11-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	85dbd75281709f59f0a313e30100fa218da8d0fa4f8cff6892e49caa29b8c3a0
+gcc12-cosmo	PASS	bk1mxcvjc3iiwchk574kdpqs7fd0m19q-psi-grid-gcc12-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	13ea5e3ab229da537cd5b130d42e9bf58c8b839c5efb75151b88d5ca632bdf2b
+gcc12-glibc	PASS	i7734a93zxkiky1pazknr7rr997grll8-psi-grid-gcc12-glibc-0.4.0.drv	338a4090d20bcb49d45dc21920b5c9e52663c423fbe9e12fabf701da1c3459a9
+gcc12-musl	PASS	rr7awcf1pfamx1iq15fh3p74pa4gc1jx-psi-grid-gcc12-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	d1e672a9a825e47764f49dfb90cb0b6ad301e641033b78278963009783c5fafb
+gcc13-cosmo	PASS	qks41pmizfxq0ky9fm0w9yjdlihx3g2m-psi-grid-gcc13-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	3291a353df8ae4ff71b321906ae272b084b00ce32eb5bf2b32452c3d7d76386e
+gcc13-glibc	PASS	987pr1i0cyl1v1ysm0xq1fpman9i5xk4-psi-grid-gcc13-glibc-0.4.0.drv	b441a1844f797e27aa52e942073fd69ab02603eb3584ef20b4e95986d47b0ca0
+gcc13-musl	PASS	g91wazw6phxmp07wkazsrg1cvyqh7mhd-psi-grid-gcc13-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	c78cdcfc98d700ab7ee6bdff4770c68d849a7239890adfb4500b34355b89a187
+gcc14-cosmo	PASS	xkw9p223xivnifxnxqjbv67zmf2pklm0-psi-grid-gcc14-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	f72050d8990fd596832ef714799c933e9ff0c67d1f239c93d15d353a15a635f6
+gcc14-glibc	PASS	4r91f8fnpmxp2ghw4khj7x7qsp284ban-psi-grid-gcc14-glibc-0.4.0.drv	148a01cc350a1663507f1489e646633192dad090f0ae9f1ce57d1aa77ac7181d
+gcc14-musl	PASS	2jf655vi5lsjqcd802ibc3s4kx5ab7cj-psi-grid-gcc14-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	e84c2fdacf251fc7ca5417a617cfd559570046c350b3ca1235a806f58b9d900b
+gcc15-cosmo	PASS	w3ajmm34qbp100379wk3vfr12ij4sk3w-psi-grid-gcc15-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	65dbda516f970461e8532c782e32507487b49517cd96d884c0174c94b6e664e9
+gcc15-glibc	PASS	vf0ly268fylqpk2sbhjls5iq5gmkh7cy-psi-grid-gcc15-glibc-0.4.0.drv	5a0d7163f5bc7006f6ca31a47257de3daa857f1bb9549139544c0cf63d4c62ce
+gcc15-musl	PASS	34cn5830xzy3ggh469hcdrncvpyjz8f9-psi-grid-gcc15-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	18403735cce58524eb5837d88169e08823abcfc18d62eed580f1000692a4fecf
+gcc46-cosmo	FAIL	nv98rm9d67hp5vrmjya09shs3jr64blg-psi-grid-gcc46-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	unsupported _Atomic
+gcc46-glibc	PASS	8j2bfrx2fmfyd1z58kzpc4yzxnqq0776-psi-grid-gcc46-glibc-0.4.0.drv	524c6be75aff228f205b81c72b9d4d1aebe32e33eab2b91a6dfcea3e932d13ad
+gcc46-musl	PASS	v03hf7hrry4vb1j6dy2vk16cr2fsi5vc-psi-grid-gcc46-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	ffa197388639df5f0fbb5c3e5f655632f28aae48cabe958c261d50e7a96c20ad
+gcc47-cosmo	FAIL	99yra8ynd2i05y8v87vlgj479mm0nnlq-psi-grid-gcc47-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	unsupported _Atomic
+gcc47-glibc	PASS	al68hkn520g3fwpk0wm5jg3x2n8kxqs4-psi-grid-gcc47-glibc-0.4.0.drv	6d24428a418291620fb2e5356dbc00c11e95125141a52405362351087c6b715f
+gcc47-musl	PASS	li1qvgf57frk1plc1gl5cw6qvbxvgfbv-psi-grid-gcc47-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	35b1cdd12842f90bfd1a716892c037bdfd3e63c04d976f7c57f22661a27da2cc
+gcc48-cosmo	FAIL	vd2vxcxh1giyia9m592wcsbhywfibi55-psi-grid-gcc48-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	unsupported _Atomic
+gcc48-glibc	PASS	0x64m1li4j7si43hp9ym7inkrw0r9y3j-psi-grid-gcc48-glibc-0.4.0.drv	40da9512891c977d4b6a3586e4ad6a5e1f4b9c0b76f36f8e76740cfc76cce4be
+gcc48-musl	PASS	xgli1b9bgvpi497y43khi7d4m2p1sqyr-psi-grid-gcc48-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	1458348c09e495c21f75fd60e1aca39c03c0b51cf0c0c649b3ee08988d618cd6
+gcc49-cosmo	PASS	yzd5zlgwdwvd7988xpk81q3bm52yby9q-psi-grid-gcc49-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	5d0b051e5ecb6d02599016e42e8357abad4a4c197555bdf8bedc8ab452386921
+gcc49-glibc	PASS	jq1qgfbqbb4h40v12qfca4i13f8rv7fx-psi-grid-gcc49-glibc-0.4.0.drv	dde99154dc03adc6923d15f61545ef6c0e3ae6c37d3c18ea826cfa6e1423127e
+gcc49-musl	PASS	pvzma8mbim8gw8pxsnaysh1vdrbjx5jf-psi-grid-gcc49-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	a6a10a8952a17f832d4abe303dce659f81b0ed1ba429a5ab365ce410d6ba2289
+gcc5-cosmo	PASS	f58p7vzzqjv9060x107k4i53nzpmsqcs-psi-grid-gcc5-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	49cae482f20eb75bdded8038563ad38a7e62339002a3e31626f67cd2c068c80c
+gcc5-glibc	PASS	903w5g7rjh53mkpb6bkfx8ncgxpsy06h-psi-grid-gcc5-glibc-0.4.0.drv	9dd536f79afc410febebb55237af3d6d4357dcc4a0bbf16247801c4d587d6458
+gcc5-musl	PASS	apgvw2lxi3snl976b3nzfy5c2cmlscz8-psi-grid-gcc5-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	a2502512ce7e9b6e605941e15661620771297c6ab20cb6d2c534f560eb60dbaf
+gcc6-cosmo	PASS	r72q33a9fzxdk9682d0k0ffzq81cx2ja-psi-grid-gcc6-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	ba7f42bda9beb8fbc08be2c3a920b420de5fc28bbd0027ce1aca34497d0173e4
+gcc6-glibc	PASS	bsrmq9yfi374q69zz2pyfnjmbpb84h1l-psi-grid-gcc6-glibc-0.4.0.drv	bc53c0ba5a1c6a26f1ae450966a9813cd691c9147de820807c31c47b06e697ff
+gcc6-musl	PASS	p0bhd47w2mxi506c9vpph18ciz0b1z4p-psi-grid-gcc6-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	e26a2d4a307a104b7eb60fa92dc0c728711b4cfd70414e35eeff7a45ce923be3
+gcc7-cosmo	PASS	hd2nfi9mzh6bj3182hi2lhch2w15zjd8-psi-grid-gcc7-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	5c5978b4a8ca996e06f2e2319f7906ac23c85b5cc16d34148ffe6a81e3bdf6e1
+gcc7-glibc	PASS	2npmjhr71y30p8bswnw6yhkk29dzhrh5-psi-grid-gcc7-glibc-0.4.0.drv	43de0090f5e7d7bd680f0738fa1a2181363c71e448b96e4a4e1ab306a351e6d5
+gcc7-musl	PASS	d4k25shqj1l1zin9pg9zjzqis080rk2q-psi-grid-gcc7-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	2381ce1cf1261f6708e62346c694dc4d3fadb3026e37b6e85031f84a98fc39f2
+gcc8-cosmo	PASS	8i2g4zddn1898652s896s6pcq6nf4a0m-psi-grid-gcc8-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	f20e08fb8609250d96bda298ada418617874ac71fbabc00c26e2bd8b7bba365c
+gcc8-glibc	PASS	42m0vpbxcx6km63bk22p4xpkdfjfj28v-psi-grid-gcc8-glibc-0.4.0.drv	3f3992a42cbf685da6698e1c5050a53b90fb5242b2b6f033f88b150d54cb90f1
+gcc8-musl	PASS	nzapigz066m2k2hspsbqcwhvfbywhgza-psi-grid-gcc8-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	a71037fa8dd9e65b4f59ec0ea89ee6629650ba28f657f520afb479fa89f82f14
+gcc9-cosmo	PASS	n8ygf86al8p8qxbz0i9m30hx5am00f1m-psi-grid-gcc9-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	11d4a4a4b412a456d2e6a9f8a4c822c736d9eceb70ba7e4a93413bab6ab67ddd
+gcc9-glibc	PASS	ajldzyad08xyxckbxs7hp1yiga3rmcrx-psi-grid-gcc9-glibc-0.4.0.drv	3107bcff3ffabd884a40ff0c3843366392c8c82e564b4828d611fc450988b0e6
+gcc9-musl	PASS	dyy793f496fgxs4msibbn2k6ym4kcmji-psi-grid-gcc9-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	be632001a299af5c583022d762cfbf61a426191921fa85d2fb6783207ed406f5
+tcc-cosmo	FAIL	0d8qnka5brjzfwvrwjc92w4wvsr8vzp1-psi-grid-tcc-cosmo-x86_64-unknown-linux-gnu-0.4.0.drv	unsupported char16_t
+tcc-glibc	PASS	sii82h25lva6a8psljvq9mkfs1z5v6z2-psi-grid-tcc-glibc-0.4.0.drv	0bf4e4882ec1dafff68e0aed23de2263f8f49e12d874f66c9475b0276551ba5d
+tcc-musl	PASS	54m0s5ximsbmzsjppjyd3ssfx2damb07-psi-grid-tcc-musl-static-x86_64-unknown-linux-musl-0.4.0.drv	a606e26694776375f7be6a4faadd74574f593fc618110b0cdcb0e8e3dd816e26
