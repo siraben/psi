@@ -151,7 +151,7 @@ end
 -- a long time to complete.
 --
 -- Scheduler latency: with K concurrent tasks, a full round-robin
--- pass polls each task's yielded request with `short_wait(K)` ms.
+-- pass polls each task for at most `short_wait(K)` ms, respecting shorter caller timeouts.
 -- Max latency to notice a ready chunk is K × short_wait. We cap at
 -- 20 ms for K=1 (matches the previous constant) and shrink as K
 -- grows so the floor doesn't scale linearly with concurrency.
@@ -233,7 +233,9 @@ function M.run_all(fns, opts)
           end
           local short_req = req
           if req.kind == "http" or req.kind == "proc" then
-            short_req = { kind = req.kind, h = req.h, ms = wait_ms }
+            -- A scheduling slice is an upper bound, not a minimum delay.
+            local ms = math.max(0, tonumber(req.ms) or 0)
+            short_req = { kind = req.kind, h = req.h, ms = math.min(wait_ms, ms) }
           elseif req.kind == "sleep" then
             local ms = tonumber(req.ms) or 0
             if ms > wait_ms then
