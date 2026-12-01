@@ -156,12 +156,10 @@ Linux, macOS, Windows, Haiku, OpenBSD, FreeBSD.
 
 Really, any operating system that supports a POSIX-like API surface can run psi.
 
-Beyond just being able to *run* psi, we also support a wide variety of ways to
-*compile* and *link* psi. For the clib layer, we've tested glibc, musl,
-cosmopolitan, fil-c, c-ward. For the C compiler itself, we've tested gcc (4.6
-through 15), clang, CompCert, TCC.
-
-See [docs/portability.md](docs/portability.md).
+The [compiler × libc build matrix](docs/compiler-libc-matrix.md) lists the exact
+GCC releases, Clang, CompCert and TCC builds tested on x86_64 Linux, including
+which combinations compile, link and run with glibc, musl, Cosmopolitan, or
+Fil-C. See also the [portability notes](docs/portability.md).
 
 ## Providers
 
