@@ -14,7 +14,8 @@ Format::
     return 1 + 2 + 3
 
 Metadata supports name, expect, contains, not_contains, regex, cwd, env, files,
-split, requires (compiled capabilities), and exit_only (intentional crash checks).
+split, requires (compiled capabilities), windows_only (native runner), and
+exit_only (intentional crash checks).
 """
 
 from __future__ import annotations
@@ -78,6 +79,7 @@ class LuaCase:
     split: SplitCheck | None = None
     requires: list[str] = field(default_factory=list)
     exit_only: bool = False
+    windows_only: bool = False
 
 
 def discover(root: Path) -> list[LuaCase]:
@@ -132,6 +134,7 @@ def parse_file(path: Path, base: Path) -> LuaCase:
         split=split,
         requires=meta.get("requires", []),
         exit_only=meta.get("exit_only", False),
+        windows_only=meta.get("windows_only", False),
     )
 
 
@@ -141,7 +144,7 @@ def _validate_metadata(meta: dict[str, Any], path: Path) -> None:
 
     allowed = {
         "name", "expect", "contains", "not_contains", "regex", "cwd", "env",
-        "files", "split", "requires", "exit_only",
+        "files", "split", "requires", "exit_only", "windows_only",
     }
     unknown = set(meta) - allowed
     if unknown:
@@ -162,8 +165,9 @@ def _validate_metadata(meta: dict[str, Any], path: Path) -> None:
         not isinstance(v, str) or v not in CAPABILITIES for v in requires
     ):
         reject("requires must list known compiled capabilities")
-    if not isinstance(meta.get("exit_only", False), bool):
-        reject("exit_only must be a boolean")
+    for key in ("exit_only", "windows_only"):
+        if not isinstance(meta.get(key, False), bool):
+            reject(f"{key} must be a boolean")
     env = meta.get("env", {})
     if not isinstance(env, dict) or any(not isinstance(v, str) for v in env.values()):
         reject("env must map names to strings")
