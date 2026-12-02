@@ -1841,8 +1841,10 @@ local function append_command_lines(lines, commands)
     if #aliases > 0 then
       desc = desc .. " (aliases: " .. table.concat(aliases, ", ") .. ")"
     end
-    lines[#lines + 1] =
-      string.format("  %-" .. tostring(width) .. "s  %s\n", command_invocation(cmd), desc)
+    local invocation = command_invocation(cmd)
+    -- Lua's string.format field widths are limited to two digits.
+    local padding = string.rep(" ", width - #invocation + 2)
+    lines[#lines + 1] = "  " .. invocation .. padding .. desc .. "\n"
   end
 end
 
