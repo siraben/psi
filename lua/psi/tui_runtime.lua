@@ -1400,7 +1400,9 @@ function set_status(state, text, is_error)
     state.status_text = nil
     state.status_is_error = false
   else
-    state.status_text = text
+    -- Both layouts reserve one row for status. A multiline provider error
+    -- must not move the cursor past the rows tracked by chat.redraw.
+    state.status_text = sanitize_terminal_text(text, false)
     state.status_is_error = not not is_error
   end
   state.dirty = true
@@ -7519,6 +7521,8 @@ function M._debug_chat_redraw_sequence(steps, options)
         state.dirty = true
       elseif step.kind == "key" then
         handle_key_event(state, step.event)
+      elseif step.kind == "status" then
+        set_status(state, step.text, step.is_error)
       elseif step.kind == "usage" then
         require("psi.context").record_usage(psi.session_message_count(), step.usage, state.model)
       elseif step.kind == "resize" then
