@@ -173,15 +173,15 @@ def _pty_screen_text(raw: bytes, cols: int, rows: int) -> str:
     stream.feed(raw.decode("utf-8", "replace"))
     return "\n".join(screen.display)
 
-def run_pty(cmd: list[str], scenario: list[tuple[object, float]],
+def run_pty(cmd: list[str], scenario: list[tuple[object, float | bytes]],
             env_extra: dict | None = None, idle_drain: float = 2.0,
             cwd: Path | None = None, cols: int = DEFAULT_PTY_COLS,
             rows: int = DEFAULT_PTY_ROWS) -> PtyOutput:
-    """Drive a pty session with a scripted (input, wait_secs) sequence.
+    """Drive a pty session with a scripted (input, wait) sequence.
 
-    Reads everything the child writes and returns it as raw bytes. Sends
-    each input after waiting its delay, then idle-drains for `idle_drain`
-    seconds after the last input so any trailing output is captured.
+    Before sending each input, wait a fixed number of seconds or for a
+    byte marker in new output (up to five seconds). Keep all output,
+    including the final `idle_drain` seconds, for assertions.
     """
     fallback_tmp: tempfile.TemporaryDirectory | None = None
     base_env = _CURRENT_TEST_ENV.get()
@@ -204,7 +204,8 @@ def run_pty(cmd: list[str], scenario: list[tuple[object, float]],
     )
     buf = bytearray()
 
-    def drain(seconds: float) -> None:
+    def drain(seconds: float, marker: bytes | None = None) -> None:
+        start = len(buf)
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             timeout = max(0.0, min(0.1, deadline - time.monotonic()))
@@ -217,11 +218,18 @@ def run_pty(cmd: list[str], scenario: list[tuple[object, float]],
             if not chunk:
                 break
             buf.extend(chunk)
+            if marker is not None and buf.find(marker, start) >= 0:
+                return
+        if marker is not None:
+            raise Fail(f"PTY did not emit {marker!r} before the next input")
 
     timed_out = False
     try:
         for data, delay in scenario:
-            drain(delay)
+            if isinstance(delay, bytes):
+                drain(5.0, delay)
+            else:
+                drain(delay)
             if callable(data):
                 data(child)
             elif data:
@@ -483,10 +491,9 @@ def t_tui_external_editor_releases_and_reanchors(psi: Psi):
         raw = run_pty(
             [psi.binary, *args],
             [
-                (b"", 0.8),
-                (b"original prompt", 0.5),
-                (b"\x07", 1.0),
-                (b"\x15/quit\r", 0.8),
+                (b"original prompt", b"\x1b[?2026l"),
+                (b"\x07", b"original prompt"),
+                (b"\x15/quit\r", b"edited prompt"),
             ],
             rows=40,
             env_extra={
@@ -1839,9 +1846,8 @@ def t_tui_shift_tab_and_kitty_shortcuts_decode(psi: Psi):
     raw = run_pty(
         [psi.binary, "--tui", "--model", "openai-codex/gpt-5.5"],
         [
-            (b"", 0.6),
-            (b"\x1b[Z", 0.25),            # traditional Shift-Tab
-            (b"\x1b[112;6u", 0.25),       # Kitty Shift-Ctrl-P
+            (b"\x1b[Z", b"\x1b[?2026l"),          # traditional Shift-Tab after first paint
+            (b"\x1b[112;6u", b"Thinking level:"),  # Kitty Shift-Ctrl-P after status repaint
             (b"/quit\r", 0.8),
         ],
         env_extra={"XDG_STATE_HOME": str(psi.tmp / "state-tui-shortcuts")},
