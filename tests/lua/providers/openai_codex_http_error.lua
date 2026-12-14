@@ -7,7 +7,13 @@ a.set("openai-codex", {type="oauth", access="a", refresh="r", expires=9999999999
 psi.http_stream_begin = function() return {} end
 psi.http_stream_poll = function() return "{\"error\":{\"message\":\"nope\"}}", true end
 psi.http_stream_finish = function() return 401 end
+local notices = {}
+local sink = psi.notice.set_sink(function(record)
+  notices[#notices + 1] = record
+end)
 local ok, err = require("psi.sched").run(function()
   return require("psi.providers.openai_codex").run_turn({model="gpt-5.5"})
 end)
+psi.notice.clear_sink(sink)
+assert(#notices == 0, "HTTP failure should be returned, not also emitted as a notice")
 return tostring(ok) .. "|" .. tostring(err)

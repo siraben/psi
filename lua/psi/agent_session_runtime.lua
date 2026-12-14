@@ -258,22 +258,20 @@ function Runtime:turn(user_text, options)
 
   local saved, save_err = self:save()
   if not ran then
-    return false,
-      reply,
-      {
-        assistant_streamed = false,
-        save_ok = saved,
-        save_error = save_err,
-        crashed = true,
-      }
+    -- xpcall returns the error in the first result slot on failure.
+    ok, reply = false, ok
+  end
+  if not ok then
+    local fallback = ran and "provider request failed" or "agent turn failed"
+    reply = reply ~= nil and reply ~= "" and tostring(reply) or fallback
   end
   return ok,
     reply,
     {
-      assistant_streamed = assistant_streamed,
+      assistant_streamed = ran and assistant_streamed or false,
       save_ok = saved,
       save_error = save_err,
-      crashed = false,
+      crashed = not ran,
     }
 end
 

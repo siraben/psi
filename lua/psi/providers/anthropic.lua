@@ -27,7 +27,6 @@ local transform = require("psi.transform_messages")
 local image_policy = require("psi.image_policy")
 local tools = require("psi.tools")
 local session_mod = require("psi.session_manager")
-local notice = require("psi.notice")
 local auth_storage = require("psi.auth_storage")
 
 local M = {}
@@ -655,7 +654,6 @@ function M.complete_text(opts, flavor)
   flavor = flavor or ANTHROPIC_FLAVOR
   local auth_header, err = resolve_auth_header(flavor)
   if not auth_header then
-    notice.error(err)
     return false, err
   end
   -- Same UTF-8 sanitisation as the streaming path; both fields arrive
@@ -677,18 +675,15 @@ function M.complete_text(opts, flavor)
     opts.abort_check
   )
   if status == nil then
-    notice.error("http post failed: " .. tostring(body))
-    return false
+    return false, "http post failed: " .. tostring(body)
   end
   if status < 200 or status >= 300 then
-    notice.error(
+    return false,
       flavor.label .. " API request failed (" .. tostring(status) .. "): " .. (body or "")
-    )
-    return false
   end
   local parsed = safe_decode(body)
   if not parsed or type(parsed.content) ~= "table" then
-    return false
+    return false, flavor.label .. ": malformed completion response"
   end
   local text_parts = {}
   for _, block in ipairs(parsed.content) do
@@ -710,7 +705,6 @@ function M.run_turn(opts, flavor)
   flavor = flavor or ANTHROPIC_FLAVOR
   local auth_header, err = resolve_auth_header(flavor)
   if not auth_header then
-    notice.error(err)
     return false, err
   end
 

@@ -128,6 +128,12 @@ Frontends consume the same runtime and differ only in presentation:
 
 Frontends should not fork their own provider or session semantics.
 
+Providers return failures as `false, detail` without also emitting a notice.
+The session runtime can retry or recover before the frontend presents the
+final failure once: a transcript entry in the TUI or stderr in print/REPL
+mode. Reserve `psi.notice` for independent diagnostics, not a second copy
+of a returned failure. Cancellation (`false, "aborted"`) is not an error.
+
 ## Execution model
 
 ### Single owner of Lua

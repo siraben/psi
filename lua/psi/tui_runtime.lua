@@ -4741,20 +4741,13 @@ local function run_turn(state, line)
     end,
   })
 
-  if result.crashed then
-    local detail = reply ~= nil and reply ~= "" and tostring(reply) or "agent turn failed"
-    add_entry(state, "error", detail)
-    set_status(state, detail, true)
-    return false
-  end
-
   if not ok then
     if reply == "aborted" then
       set_status(state, "aborted", false)
     else
-      local detail = (reply ~= nil and reply ~= "") and tostring(reply) or "provider request failed"
-      add_entry(state, "error", detail)
-      set_status(state, detail, true)
+      -- The transcript owns the final failure. Do not also repaint it as status.
+      add_entry(state, "error", reply)
+      set_status(state, nil, false)
     end
     return false
   end
@@ -4807,8 +4800,8 @@ local function run_compact(state, keep_recent)
   else
     local detail = (summary ~= nil and summary ~= "") and tostring(summary)
       or "failed to compact session"
-    set_status(state, detail, true)
     add_entry(state, "error", detail)
+    set_status(state, nil, false)
   end
 
   chat.reset_busy(state)

@@ -6,7 +6,6 @@
 -- API message mapping, tool loop, compaction assembly) is pure Lua.
 
 local context = require("psi.context")
-local notice = require("psi.notice")
 local control = require("psi.agent_control")
 local transform = require("psi.transform_messages")
 local prompt = require("psi.prompt")
@@ -263,7 +262,6 @@ end
 local function drive_turn(opts, append_user)
   local provider, resolved, err = pick_provider(M.current_model(opts.model))
   if not provider then
-    notice.error(err)
     return false, err
   end
   local system_prompt = opts.system_prompt or prompt.prepare_checkpoint()
