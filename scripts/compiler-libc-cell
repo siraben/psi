@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Run one x86_64-linux cell, preserving all diagnostics outside the checkout.
+set -eu
+: "${GRID_LOG_DIR:?set to an external log directory}"
+root=$(git rev-parse --show-toplevel)
+rev=$(git rev-parse "${GRID_REV:-4e9376c}^{commit}")
+verify_only=false
+if [[ ${1:-} == --verify ]]; then verify_only=true; shift; fi
+row=${1:?row}; libc=${2:?libc}
+case "$row:$libc" in
+  filc:filc|cosmocc:cosmo|cosmoclang:cosmo) ;;
+  *) [[ $row =~ ^(gcc(4[6789]|[5-9]|1[0-5])|clang|compcert|tcc)$ && $libc =~ ^(glibc|musl|cosmo)$ ]] || {
+       echo "Not an independent compiler/target pair: $row:$libc" >&2; exit 2;
+     } ;;
+esac
+case $(realpath -m "$GRID_LOG_DIR")/ in "$root"/*) echo 'Logs must be outside checkout' >&2; exit 2;; esac
+mkdir -p "$GRID_LOG_DIR"
+log=$GRID_LOG_DIR/$row-$libc
+if ! $verify_only; then
+  nix build --impure --file "$root/nix/compiler-libc-cell.nix" \
+    --argstr root "$root" --argstr rev "$rev" --argstr row "$row" --argstr libc "$libc" \
+    --max-jobs 1 --cores 4 -L --no-link --print-out-paths >"$log.out" 2>"$log.log"
+fi
+bin=$(cat "$log.out")/bin/psi
+{
+  drv=$(nix-store -q --deriver "${bin%/bin/psi}")
+  echo "$drv"
+  nix log "$drv" >"$log.build"
+  banner=$(awk '/^matrix CC=/ {getline; print; exit}' "$log.build")
+  case $row in
+    gcc4?) expected="4.${row:4}." ;;
+    gcc*) expected="${row#gcc}." ;;
+    clang) expected='clang version 21.1.8' ;;
+    cosmocc) expected='x86_64-linux-cosmo-gcc (GCC) 14.1.0' ;;
+    cosmoclang) expected='clang version 19.1.0-rc3' ;;
+    compcert) expected='CompCert C verified compiler, version 3.17' ;;
+    tcc) expected='tcc version 0.9.27' ;;
+    filc) expected='Fil-C 0.675 clang version 20.1.8' ;;
+  esac
+  echo "compiler: $banner"
+  if [[ $row == gcc* ]]; then [[ $banner == *GCC*" $expected"* ]]; else [[ $banner == *"$expected"* ]]; fi
+  grep -q ' -c src/main.c -o build/src/main.o' "$log.build"
+  grep -q ' -o build/psi build/src/' "$log.build"
+  if [[ $libc == musl && $row != gcc15 ]]; then
+    grep -qE '/[^/]*musl[^/]*/lib/libc\.a$' "$log.build"
+  fi
+  elf=$bin
+  if [[ $libc == filc ]]; then elf=${bin%/*}/.psi-wrapped; fi
+  file -L "$elf"
+  headers=$(readelf -l -d "$elf"); echo "$headers"
+  case $libc in
+    filc) [[ $headers == *ld-yolo-x86_64.so* && $headers == *libpizlo.so* ]] ;;
+    glibc) [[ $headers == *glibc-*/lib/ld-linux-x86-64.so.2* ]] ;;
+    *) [[ $headers != *INTERP* && $headers != *NEEDED* ]] ;;
+  esac
+  "$bin" --version
+  answer=$("$bin" --eval 'return 6*7'); echo "$answer"; test "$answer" = 42
+} >>"$log.log" 2>&1
