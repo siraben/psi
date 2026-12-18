@@ -11,7 +11,6 @@ local settings = require("psi.settings_manager")
 local session_mod = require("psi.session_manager")
 local stream_parser = require("psi.stream_parser")
 local thinking = require("psi.thinking")
-local notice = require("psi.notice")
 local tools = require("psi.tools")
 local transform = require("psi.transform_messages")
 
@@ -700,20 +699,13 @@ function M.complete_responses_text(opts, cfg)
   body.tools = nil
   body.tool_choice = nil
   body.parallel_tool_calls = nil
-  local ok, text = complete_text_stream(cfg, body, opts.abort_check)
-  if not ok then
-    notice.error(text)
-    return false, text
-  end
-  return true, text
+  return complete_text_stream(cfg, body, opts.abort_check)
 end
 
 local function codex_config(model)
   local creds, err = auth.credentials()
   if not creds then
-    local msg = "openai-codex auth failed: " .. tostring(err) .. " (run /login openai-codex)"
-    notice.error(msg)
-    return nil, msg
+    return nil, "openai-codex auth failed: " .. tostring(err) .. " (run /login openai-codex)"
   end
   return {
     provider_name = "openai-codex",

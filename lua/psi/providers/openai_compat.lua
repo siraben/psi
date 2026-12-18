@@ -45,7 +45,6 @@ local transform = require("psi.transform_messages")
 local image_policy = require("psi.image_policy")
 local tools = require("psi.tools")
 local session_mod = require("psi.session_manager")
-local notice = require("psi.notice")
 
 local M = {}
 
@@ -368,21 +367,15 @@ function M.complete_text(opts, cfg)
   local status, response =
     http_post_text(cfg.url, cfg.headers, psi.json_encode(body), opts.abort_check)
   if status == nil then
-    local msg = cfg.provider_name .. ": http post failed: " .. tostring(response)
-    notice.error(msg)
-    return false, msg
+    return false, cfg.provider_name .. ": http post failed: " .. tostring(response)
   end
   if status < 200 or status >= 300 then
-    local msg = M.classify_http_error(status, tostring(response or ""), cfg.provider_name)
-    notice.error(msg)
-    return false, msg
+    return false, M.classify_http_error(status, tostring(response or ""), cfg.provider_name)
   end
 
   local parsed = safe_decode(response)
   if type(parsed) ~= "table" then
-    local msg = cfg.provider_name .. ": malformed JSON response"
-    notice.error(msg)
-    return false, msg
+    return false, cfg.provider_name .. ": malformed JSON response"
   end
   return true, cfg.extract_completion(parsed)
 end

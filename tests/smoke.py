@@ -474,6 +474,42 @@ def t_tui_notice_survives_reload(psi: Psi):
     assert_bytes_contains(raw, b"notice emitted", "reloaded command result")
 
 
+@test("mode/tui_turn_error_ownership", requires=('tui',))
+def t_tui_turn_error_ownership(psi: Psi):
+    extensions = psi.tmp / "turn-error-extensions"
+    extensions.mkdir()
+    (extensions / "auth.lua").write_text(
+        'local auth = require("psi.providers.oauth_openai_codex")\n'
+        'auth.credentials = function()\n'
+        '  psi.notice.warn("INDEPENDENT_WARNING")\n'
+        '  return nil, "token request failed (401): {\\n  invalid_refresh_token\\n}"\n'
+        'end\n'
+    )
+    env = {"PSI_EXTENSIONS_DIR": str(extensions), "NO_COLOR": "1"}
+    args = ["--no-session", "--model", "openai-codex/gpt-5.5"]
+    raw = run_pty(
+        [psi.binary, "--chat", *args],
+        [
+            (b"hello\r", b"\x1b[?2026l"),
+            (b"again\r", b"INDEPENDENT_WARNING"),
+            (b"/quit\r", b"INDEPENDENT_WARNING"),
+        ],
+        env_extra=env,
+    )
+    raw.assert_clean_exit()
+    # Identical failures on separate turns must each appear once, not be
+    # deduplicated by string or replayed as notices/status on later paints.
+    assert_equals(raw.count(b"openai-codex auth failed"), 2, "one error per turn")
+    assert_equals(raw.count(b"invalid_refresh_token"), 2, "full error details")
+    assert_equals(raw.count(b"/login openai-codex"), 2, "recovery hint")
+    assert_equals(raw.count(b"INDEPENDENT_WARNING"), 2, "independent notices")
+
+    result = psi.run(*args, "--agent", "hello", env_extra=env, check=False)
+    assert result.returncode != 0
+    assert_equals(result.stderr.count("openai-codex auth failed"), 1, "CLI error")
+    assert_equals(result.stderr.count("INDEPENDENT_WARNING"), 1, "CLI warning")
+
+
 @test("mode/tui_external_editor_releases_and_reanchors", requires=('tui',))
 def t_tui_external_editor_releases_and_reanchors(psi: Psi):
     editor = psi.tmp / "fake-editor"

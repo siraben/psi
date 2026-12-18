@@ -12,7 +12,6 @@
 local compat = require("psi.providers.openai_compat")
 local prelude = require("psi.prelude")
 local stream_parser = require("psi.stream_parser")
-local notice = require("psi.notice")
 local auth_storage = require("psi.auth_storage")
 
 local capabilities = require("psi.provider_capabilities")
@@ -310,7 +309,6 @@ local function check_api_key()
   local msg = (key and "Invalid OpenRouter credential")
     or err
     or (API_KEY_ENV .. " is not set (and no auth-file entry for " .. PROVIDER .. ")")
-  notice.error(msg)
   return nil, msg
 end
 

@@ -95,12 +95,16 @@ local function fire_after_turn(payload)
 end
 
 local function run_agent_turn(runtime, user_text)
-  return runtime:turn(user_text, {
+  local ok, reply, result = runtime:turn(user_text, {
     observer = PRINT_OBSERVER,
     abort_check = psi.is_aborted,
     before_turn = fire_before_turn,
     after_turn = fire_after_turn,
   })
+  if not ok and reply ~= "aborted" then
+    io.stderr:write("agent turn failed: " .. reply .. "\n")
+  end
+  return ok, result
 end
 
 -- ---------- mode handlers ----------
@@ -152,11 +156,8 @@ function M.run_agent(opts)
     io.stderr:write("failed to load session file: " .. tostring(load_err) .. "\n")
     return false
   end
-  local ok, reply, result = run_agent_turn(runtime, opts.payload or "")
+  local ok, result = run_agent_turn(runtime, opts.payload or "")
   if not ok then
-    if reply ~= nil and reply ~= "" and reply ~= "aborted" then
-      io.stderr:write("agent turn failed: " .. tostring(reply) .. "\n")
-    end
     runtime:shutdown()
     return false
   end
@@ -353,7 +354,7 @@ local function handle_slash_command(runtime, line)
     -- user turn. Print it so the user sees what the template
     -- actually sent (templates can be opaque for new users).
     print("> " .. (action.payload or ""))
-    local ok, _, result = run_agent_turn(runtime, action.payload or "")
+    local ok, result = run_agent_turn(runtime, action.payload or "")
     if ok and not result.save_ok then
       io.stderr:write("failed to save session file: " .. tostring(result.save_error) .. "\n")
       return false, false
@@ -400,15 +401,11 @@ function M.run_repl(opts)
       if line ~= "" then
         psi.add_history(line)
       end
-      local ok, reply, result = run_agent_turn(runtime, line)
-      if ok then
-        if not result.save_ok then
-          io.stderr:write("failed to save session file: " .. tostring(result.save_error) .. "\n")
-          runtime:shutdown()
-          return false
-        end
-      elseif reply ~= nil and reply ~= "" and reply ~= "aborted" then
-        io.stderr:write("agent turn failed: " .. tostring(reply) .. "\n")
+      local ok, result = run_agent_turn(runtime, line)
+      if ok and not result.save_ok then
+        io.stderr:write("failed to save session file: " .. tostring(result.save_error) .. "\n")
+        runtime:shutdown()
+        return false
       end
     end
   end
