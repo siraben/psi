@@ -1,10 +1,11 @@
 -- psi.oauth_openai_codex: ChatGPT/OpenAI Codex OAuth flow.
 --
--- Ported from pi-mono's packages/ai/src/utils/oauth/openai-codex.ts,
--- but kept Lua-first. The initial psi flow uses manual paste instead
--- of a localhost callback server to avoid new C networking code.
+-- Adapted from Pi's packages/ai/src/auth/oauth/openai-codex.ts.
+-- Browser login uses manual paste. Device login uses Psi's cooperative
+-- "check" command so waiting for approval never blocks the terminal.
 
 local auth_storage = require("psi.auth_storage")
+local device = require("psi.providers.oauth_device")
 local prelude = require("psi.prelude")
 
 local M = {}
@@ -14,6 +15,9 @@ local CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 local AUTHORIZE_URL = "https://auth.openai.com/oauth/authorize"
 local TOKEN_URL = "https://auth.openai.com/oauth/token"
 local REDIRECT_URI = "http://localhost:1455/auth/callback"
+local DEVICE_API = "https://auth.openai.com/api/accounts/deviceauth/"
+local DEVICE_REDIRECT = "https://auth.openai.com/deviceauth/callback"
+local DEVICE_COMMAND = "/login openai-codex device"
 local SCOPE = "openid profile email offline_access"
 local JWT_CLAIM_PATH = "https://api.openai.com/auth"
 
@@ -273,16 +277,16 @@ local function exchange(body)
     form_encode(body)
   )
   if not status then
-    return nil, "token request failed: " .. tostring(response)
+    return nil, "token request failed"
   end
   if status < 200 or status >= 300 then
-    return nil, "token request failed (" .. tostring(status) .. "): " .. tostring(response or "")
+    return nil, "token request failed (" .. tostring(status) .. ")"
   end
   local data = prelude.safe_json_decode(response, nil)
   if
     type(data) ~= "table"
-    or type(data.access_token) ~= "string"
-    or type(data.refresh_token) ~= "string"
+    or not device.valid_secret(data.access_token)
+    or not device.valid_secret(data.refresh_token)
   then
     return nil, "token response missing access_token or refresh_token"
   end
@@ -325,13 +329,13 @@ function M.create_authorization_flow()
   return { verifier = verifier, state = state, url = AUTHORIZE_URL .. "?" .. params }
 end
 
-function M.exchange_code(code, verifier)
+function M.exchange_code(code, verifier, redirect_uri)
   return exchange({
     grant_type = "authorization_code",
     client_id = CLIENT_ID,
     code = code,
     code_verifier = verifier,
-    redirect_uri = REDIRECT_URI,
+    redirect_uri = redirect_uri or REDIRECT_URI,
   })
 end
 
@@ -374,6 +378,108 @@ function M.has_credentials()
   return valid(auth_storage.get(PROVIDER))
 end
 
+local function save_login(flow, creds, err)
+  if not creds then
+    return nil, err
+  end
+  creds.type = "oauth"
+  local ok, write_err = auth_storage.set(PROVIDER, creds)
+  if not ok then
+    return nil, write_err
+  end
+  if pending_flow == flow then
+    pending_flow = nil
+  end
+  return creds
+end
+
+local function device_post(endpoint, params)
+  local status, raw = psi.http_post(
+    DEVICE_API .. endpoint,
+    { "Content-Type: application/json", "Accept: application/json" },
+    psi.json_encode(params)
+  )
+  local body = status and prelude.safe_json_decode(raw, nil)
+  return status, type(body) == "table" and body or {}
+end
+
+-- Codex returns an authorization code and verifier, not an RFC 8628 token.
+function M.begin_device_login()
+  pending_flow = nil
+  local status, body = device_post("usercode", { client_id = CLIENT_ID })
+  if status == 404 then
+    return nil, "Device login is unavailable. Use /login openai-codex for browser login."
+  end
+  if status ~= 200 then
+    return nil, "Could not request a Codex device code"
+  end
+  local interval = tonumber(body.interval)
+  local code = body.user_code or body.usercode
+  if
+    not device.valid_secret(body.device_auth_id)
+    or type(code) ~= "string"
+    or not code:match("^[A-Za-z0-9%-]+$")
+    or not interval
+    or not (interval >= 0 and interval < math.huge)
+  then
+    return nil, "Invalid Codex device code response"
+  end
+  local now = psi.time_ms()
+  pending_flow = {
+    device_auth_id = body.device_auth_id,
+    user_code = code,
+    interval = math.max(1, interval) * 1000,
+    next_check = now,
+    expires = now + 15 * 60 * 1000,
+  }
+  return { url = "https://auth.openai.com/codex/device", user_code = code }
+end
+
+local function check_device(flow)
+  local now = psi.time_ms()
+  if now >= flow.expires then
+    pending_flow = nil
+    return nil, "Device code expired. Run " .. DEVICE_COMMAND .. " again."
+  end
+  if now < flow.next_check then
+    return nil,
+      "Wait " .. math.ceil((flow.next_check - now) / 1000) .. " seconds before checking again."
+  end
+  local status, body = device_post("token", {
+    device_auth_id = flow.device_auth_id,
+    user_code = flow.user_code,
+  })
+  if status ~= 200 then
+    local err = type(body.error) == "table" and body.error.code or body.error
+    local slow = err == "slow_down" or status == 429
+    if slow then
+      flow.interval = flow.interval + 5000
+    end
+    flow.next_check = psi.time_ms() + flow.interval
+    if slow then
+      return nil, "Check again in " .. math.ceil(flow.interval / 1000) .. " seconds."
+    elseif status == 403 or status == 404 or err == "deviceauth_authorization_pending" then
+      return nil, "Still waiting for approval. Run /login openai-codex check after approving."
+    elseif not status or status >= 500 then
+      return nil, "Device check failed temporarily. Try again shortly."
+    end
+  end
+
+  -- A terminal response consumes this flow, even if exchange or storage fails.
+  pending_flow = nil
+  if
+    status ~= 200
+    or not device.valid_secret(body.authorization_code)
+    or not device.valid_secret(body.code_verifier)
+  then
+    return nil, "Device authorization failed. Run " .. DEVICE_COMMAND .. " again."
+  end
+  return save_login(
+    flow,
+    M.exchange_code(body.authorization_code, body.code_verifier, DEVICE_REDIRECT)
+  )
+end
+
 function M.login_with_input(input, flow)
   flow = flow or pending_flow
   if type(flow) ~= "table" or type(flow.verifier) ~= "string" then
@@ -390,22 +496,11 @@ function M.login_with_input(input, flow)
   if not code or code == "" then
     return nil, "missing authorization code"
   end
-  local creds, err = M.exchange_code(code, flow.verifier)
-  if not creds then
-    return nil, err
-  end
-  creds.type = "oauth"
-  local ok, write_err = auth_storage.set(PROVIDER, creds)
-  if not ok then
-    return nil, write_err
-  end
-  if pending_flow == flow then
-    pending_flow = nil
-  end
-  return creds
+  return save_login(flow, M.exchange_code(code, flow.verifier))
 end
 
 function M.begin_login()
+  pending_flow = nil
   local flow, err = M.create_authorization_flow()
   if not flow then
     return nil, err
@@ -415,7 +510,20 @@ function M.begin_login()
 end
 
 function M.finish_login(input)
-  local creds, err = M.login_with_input(input, pending_flow)
+  local creds, err
+  if input == "check" then
+    if not pending_flow or not pending_flow.device_auth_id then
+      return false, "No device login pending. Run " .. DEVICE_COMMAND .. " first."
+    end
+    creds, err = check_device(pending_flow)
+    if pending_flow then
+      return false, err, "pending"
+    end
+  elseif pending_flow and pending_flow.device_auth_id then
+    return false, "After approving, run /login openai-codex check."
+  else
+    creds, err = M.login_with_input(input, pending_flow)
+  end
   if not creds then
     return false, err
   end
