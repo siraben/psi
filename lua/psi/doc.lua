@@ -159,6 +159,9 @@ local function bootstrap_providers(providers)
       local auth = {}
       if type(spec.auth) == "table" and type(spec.auth.oauth) == "table" then
         auth[#auth + 1] = "OAuth via /login " .. entry.name
+        if spec.auth.oauth.device_login then
+          auth[#auth + 1] = "Device code via /login " .. entry.name .. " device"
+        end
       end
       if type(spec.auth) == "table" and type(spec.auth.api_key) == "table" then
         local env = spec.auth.api_key.env

@@ -17,6 +17,11 @@ local function has(result, value)
   end
   return false
 end
+local short = "/login openai-codex dev"
+local explicit = "/login oauth openai-codex ch"
+assert(has(commands.input_completions(short, #short), "device"))
+assert(has(commands.input_completions(explicit, #explicit), "check"))
+assert(not has(commands.input_completions("/login api-key anthropic "), "device"))
 return table.concat({
   tostring(has(first, "api-key")),
   tostring(has(first, "openai-codex")),

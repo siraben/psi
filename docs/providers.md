@@ -268,13 +268,20 @@ is removed.
 
 ## OpenAI Codex
 
-- Auth: `/login openai-codex` (or `/login oauth openai-codex`), open the printed
-  URL, then paste the final redirect URL or authorization code back with
+- **Device code login** works over SSH and on machines without a browser.
+  Run `/login openai-codex device`, open <https://auth.openai.com/codex/device>
+  on a trusted device, and enter the code shown by Psi. Never share this code.
+  After approval, run `/login openai-codex check` in the same Psi session.
+  Psi checks once per command. If approval is pending, wait a few seconds
+  and check again. Codes expire after 15 minutes.
+  [Device code login](https://developers.openai.com/codex/auth/) may need to
+  be enabled in ChatGPT security settings or by a workspace administrator.
+- **Browser login (default)** starts with `/login openai-codex`. Open the
+  printed URL, then paste the final redirect URL or authorization code with
   `/login openai-codex <redirect-url-or-code>`. When terminal clipboard support
-  is enabled, the auth URL is also copied through OSC 52. Psi intentionally
-  retains the manual-paste completion path so OAuth works on small and headless
-  hosts without a local callback server. Credentials are stored in
-  `~/.config/psi/auth.json` with mode `0600`.
+  is enabled, the auth URL is also copied through OSC 52.
+- Both methods store credentials in `~/.config/psi/auth.json` with mode `0600`.
+  The explicit `/login oauth openai-codex` form supports the same commands.
 - `PSI_AUTH_FILE`: override the credential file path. If `HOME` is unset or
   empty and there is no explicit `PSI_AUTH_FILE`, file-backed credential storage
   is disabled; provider environment keys still work. psi never falls back to

@@ -328,11 +328,16 @@ local function oauth_login(option, input)
     return false, "OAuth login is not implemented for " .. option.provider
   end
   local oauth = require(option.method.module)
-  if input ~= "" then
-    return oauth.finish_login(input)
+  local begin = oauth.begin_login
+  if input == "device" and option.method.device_login then
+    begin = oauth.begin_device_login
+  elseif input ~= "" then
+    local ok, message, state = oauth.finish_login(input)
+    -- A check can succeed while the browser is still waiting for approval.
+    return ok or state == "pending", message
   end
 
-  local flow, err = oauth.begin_login()
+  local flow, err = begin()
   if not flow then
     return false, err or "Could not start OAuth login"
   end
@@ -358,7 +363,13 @@ local function oauth_login(option, input)
   lines[#lines + 1] = "Paste it back into psi with:"
   lines[#lines + 1] = "/login " .. option.provider .. " <redirect-url-or-code>"
   lines[#lines + 1] = ""
-  lines[#lines + 1] = "psi uses manual paste so OAuth also works on small and headless hosts."
+  if option.method.device_login then
+    lines[#lines + 1] = "For device code login without manual paste, run /login "
+      .. option.provider
+      .. " device"
+  else
+    lines[#lines + 1] = "psi uses manual paste so OAuth also works on small and headless hosts."
+  end
   return true, table.concat(lines, "\n")
 end
 
@@ -1652,7 +1663,14 @@ local function login_arg_completions(arg, limit)
 
   if prefix then
     if not auth_type or prefix:match("%S+%s+%S+%s") then
-      return nil, token
+      local provider = auth_type and prefix:match("^%S+%s+(%S+)%s+$") or prefix:match("^(%S+)%s+$")
+      for _, option in ipairs(find_provider_auth_options(provider, auth_type)) do
+        if option.method.device_login then
+          append("device", "device", "Sign in with a device code")
+          append("check", "check", "Check device approval")
+        end
+      end
+      return out, token
     end
     for _, option in ipairs(provider_auth_options(auth_type)) do
       append(option.provider, option.provider, option.name, " ")

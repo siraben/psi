@@ -273,6 +273,7 @@ M.register_provider("openai-codex", {
     oauth = {
       label = "OpenAI account",
       module = "psi.providers.oauth_openai_codex",
+      device_login = true,
     },
   },
 })
